@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "gotham-run",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "8619", "--directory", "/Users/julienseerig/workspace/gotham-run-tracker"],
+      "port": 8619
+    }
+  ]
+}
