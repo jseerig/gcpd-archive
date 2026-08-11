@@ -190,7 +190,7 @@
   .ask-btn:focus-visible { outline: 3px solid var(--accent); }
 
   /* ---- Phases ---- */
-  details.phase { margin-bottom: 14px; border: 2px solid var(--text); background: var(--surface); }
+  details.phase { margin-bottom: 14px; border: 2px solid var(--text); background: var(--surface); position: relative; }
   details.phase summary {
     list-style: none; cursor: pointer; padding: 12px 14px;
     display: flex; align-items: center; gap: 12px;
@@ -213,17 +213,33 @@
     color: var(--muted); font-size: 14px;
   }
 
+  /* Fall-abgeschlossen-Stempel */
+  .stamp {
+    position: absolute; top: 7px; right: 46px;
+    border: 3px double var(--current); color: var(--current);
+    font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+    padding: 3px 8px;
+    transform: rotate(-8deg);
+    opacity: 0; pointer-events: none;
+    font-family: "Avenir Next Condensed", "Arial Narrow", sans-serif;
+    transition: opacity 0.3s, transform 0.3s;
+    z-index: 2;
+  }
+  details.phase.complete .stamp { opacity: 0.9; transform: rotate(-8deg) scale(1); }
+  @media (prefers-reduced-motion: reduce) { .stamp { transition: none; } }
+
   /* ---- Items ---- */
-  .item-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .item-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
   .item-title { font-weight: 700; font-size: 14.5px; flex: 1; min-width: 0; }
   .item-count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .item-all, .item-ask {
+  .item-all, .item-ask, .item-rate {
     appearance: none; border: 1.5px solid var(--line); background: var(--surface2);
     color: var(--text); font-size: 11px; font-weight: 600; padding: 2px 8px;
     cursor: pointer; white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
   }
-  .item-all:focus-visible, .item-ask:focus-visible { outline: 2.5px solid var(--accent); }
+  .item-rate.rated { border-color: var(--accent-deep); color: var(--accent-deep); font-weight: 700; }
+  .item-all:focus-visible, .item-ask:focus-visible, .item-rate:focus-visible { outline: 2.5px solid var(--accent); }
   .item-note { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip {
@@ -354,14 +370,14 @@
   .chat-send:disabled { opacity: 0.5; cursor: default; }
   .chat-send:focus-visible { outline: 3px solid var(--text); }
 
-  /* ---- Einstellungen & Editor ---- */
+  /* ---- Einstellungen, Editor, Bewertung ---- */
   .settings-body { padding: 16px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
   .field label { display: block; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
-  .field input[type="password"], .field input[type="text"] {
+  .field input[type="password"], .field input[type="text"], .field input[type="number"], .field select, .field textarea {
     width: 100%; padding: 10px 12px; border: 2px solid var(--text);
     background: var(--surface); color: var(--text); font-size: 16px; font-family: inherit;
   }
-  .field input:focus-visible { outline: 3px solid var(--accent); }
+  .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline: 3px solid var(--accent); }
   .field .help { font-size: 12px; color: var(--muted); margin-top: 5px; }
   .field .help a { color: var(--accent-deep); }
   .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
@@ -414,63 +430,64 @@
 <div class="wrap">
   <header class="masthead">
     <div style="flex:1; min-width:0;">
-      <h1 class="display">GCPD Archiv</h1>
-      <div class="sub">Fallakten · Leseprotokoll</div>
+      <h1 class="display" data-i18n="appTitle">GCPD Archiv</h1>
+      <div class="sub" data-i18n="appSub">Fallakten · Leseprotokoll</div>
     </div>
     <div class="corner-box" aria-hidden="true">
       <div class="pct" id="corner-pct">0%</div>
-      <div class="lbl">gelesen</div>
+      <div class="lbl" data-i18n="cornerLbl">gelesen</div>
     </div>
   </header>
 
   <div class="run-row">
-    <span class="eyebrow-inline">Akte</span>
-    <select class="run-select" id="run-select" aria-label="Lese-Run auswählen"></select>
-    <button class="run-edit-btn" id="btn-editor">✎ Bearbeiten</button>
+    <span class="eyebrow-inline" data-i18n="caseLbl">Akte</span>
+    <select class="run-select" id="run-select"></select>
+    <button class="run-edit-btn" id="btn-editor" data-i18n="editBtn">✎ Bearbeiten</button>
   </div>
 
-  <section class="summary" aria-label="Gesamtfortschritt">
+  <section class="summary">
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="main-bar">
       <div class="fill" id="main-fill" style="width:0%"></div>
       <div class="bar-label" id="main-label"></div>
     </div>
     <div class="stats">
       <div class="stat">
-        <div class="k">Hefte gelesen</div>
+        <div class="k" data-i18n="statRead">Hefte gelesen</div>
         <div class="v" id="stat-read">–</div>
       </div>
       <div class="stat">
-        <div class="k">Noch offen</div>
+        <div class="k" data-i18n="statLeft">Noch offen</div>
         <div class="v" id="stat-left">–</div>
       </div>
       <div class="stat">
-        <div class="k">Tempo</div>
+        <div class="k" data-i18n="statPace">Tempo</div>
         <div class="v" id="stat-pace">–</div>
-        <button class="pace-edit" id="pace-edit">Tempo anpassen</button>
+        <button class="pace-edit" id="pace-edit" data-i18n="paceEdit">Tempo anpassen</button>
       </div>
       <div class="stat">
-        <div class="k">Voraussichtlich fertig</div>
+        <div class="k" data-i18n="statEta">Voraussichtlich fertig</div>
         <div class="v" id="stat-eta">–</div>
       </div>
     </div>
     <div class="pace-form" id="pace-form" hidden>
-      <input type="text" inputmode="decimal" id="pace-input" aria-label="Hefte pro Woche" placeholder="z. B. 12">
-      <button class="btn-primary" id="pace-apply" style="padding:8px 12px; font-size:13px;">Übernehmen</button>
-      <button class="btn-secondary" id="pace-auto">Automatisch messen</button>
+      <input type="text" inputmode="decimal" id="pace-input" placeholder="12">
+      <button class="btn-primary" id="pace-apply" style="padding:8px 12px; font-size:13px;" data-i18n="paceApply">Übernehmen</button>
+      <button class="btn-secondary" id="pace-auto" data-i18n="paceAuto">Automatisch messen</button>
     </div>
     <div class="next-up">
       <span id="next-up-text"></span>
       <span class="spacer"></span>
-      <button class="ask-btn" id="ask-general">💬 Fragen zur Akte</button>
+      <button class="ask-btn" id="btn-recap" data-i18n="recapBtn">▶ Recap</button>
+      <button class="ask-btn" id="ask-general" data-i18n="askRun">💬 Fragen zur Akte</button>
     </div>
   </section>
 
   <main id="phases"></main>
 
   <footer>
-    <button id="btn-settings">⚙︎ Gemini einrichten</button>
-    <button id="btn-backup">Backup</button>
-    <span class="note">Fortschritt und API-Key werden nur lokal auf diesem Gerät gespeichert. Als „optional“ markierte Phasen zählen nicht in den Gesamtbalken. Tipp: Heft antippen = einzeln umschalten, Heft gedrückt halten = „bis hierher gelesen“.</span>
+    <button id="btn-settings" data-i18n="footSettings">⚙︎ Einstellungen</button>
+    <button id="btn-backup" data-i18n="footBackup">Backup</button>
+    <span class="note" id="foot-note"></span>
   </footer>
 </div>
 
@@ -479,16 +496,16 @@
 <div class="sheet" id="chat-sheet" role="dialog" aria-modal="true" aria-labelledby="chat-title">
   <div class="sheet-head">
     <div class="t">
-      <div class="eyebrow">Gemini fragen · spoilerfrei bis zu deiner Position</div>
+      <div class="eyebrow" data-i18n="chatEyebrow">Gemini fragen · spoilerfrei bis zu deiner Position</div>
       <div class="title display" id="chat-title">…</div>
     </div>
-    <button class="sheet-close" id="chat-close" aria-label="Chat schließen">✕</button>
+    <button class="sheet-close" id="chat-close" aria-label="close">✕</button>
   </div>
   <div class="chat-msgs" id="chat-msgs"></div>
   <div class="quick-row" id="quick-row"></div>
   <div class="chat-input-row">
-    <textarea id="chat-input" rows="1" placeholder="Eigene Frage stellen …" aria-label="Frage an Gemini"></textarea>
-    <button class="chat-send" id="chat-send">Senden</button>
+    <textarea id="chat-input" rows="1"></textarea>
+    <button class="chat-send" id="chat-send" data-i18n="chatSend">Senden</button>
   </div>
 </div>
 
@@ -496,74 +513,90 @@
 <div class="sheet" id="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
   <div class="sheet-head">
     <div class="t">
-      <div class="eyebrow">Einstellungen</div>
-      <div class="title display" id="settings-title">Gemini-Anbindung</div>
+      <div class="eyebrow" data-i18n="setEyebrow">Einstellungen</div>
+      <div class="title display" id="settings-title" data-i18n="setTitle">App &amp; Gemini</div>
     </div>
-    <button class="sheet-close" id="settings-close" aria-label="Einstellungen schließen">✕</button>
+    <button class="sheet-close" id="settings-close" aria-label="close">✕</button>
   </div>
   <div class="settings-body">
     <div class="field">
-      <label for="set-key">Gemini API-Key</label>
-      <input type="password" id="set-key" autocomplete="off" placeholder="AIza…">
-      <div class="help">Kostenlos erhältlich unter <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Der Key bleibt auf diesem Gerät und wird nur an Google geschickt – er ist bewusst nicht Teil des Backups.</div>
+      <label for="set-lang" data-i18n="setLang">Sprache</label>
+      <select id="set-lang">
+        <option value="de">Deutsch</option>
+        <option value="en">English</option>
+      </select>
     </div>
     <div class="field">
-      <label for="set-model">Modell</label>
+      <label for="set-key">Gemini API-Key</label>
+      <input type="password" id="set-key" autocomplete="off" placeholder="AIza…">
+      <div class="help" id="set-key-help"></div>
+    </div>
+    <div class="field">
+      <label for="set-model" data-i18n="setModel">Modell</label>
       <input type="text" id="set-model" autocomplete="off" placeholder="gemini-flash-latest">
-      <div class="help">„gemini-flash-latest“ zeigt immer auf das aktuelle Flash-Modell. Alternativ z.&nbsp;B. „gemini-flash-lite-latest“ (schneller/billiger).</div>
+      <div class="help" id="set-model-help"></div>
     </div>
     <div class="check">
       <input type="checkbox" id="set-grounding">
-      <label for="set-grounding" style="all:unset; font-size:14px; cursor:pointer;">Google-Suche einschalten – Gemini recherchiert dann z.&nbsp;B. Community-Bewertungen live, statt nur aus dem Gedächtnis zu antworten.</label>
+      <label for="set-grounding" style="all:unset; font-size:14px; cursor:pointer;" id="set-grounding-lbl"></label>
     </div>
-    <button class="btn-primary" id="settings-save">Speichern</button>
+    <button class="btn-primary" id="settings-save" data-i18n="save">Speichern</button>
   </div>
 </div>
 
-<!-- Editor-Sheet: Akten, Phasen & Einträge verwalten -->
+<!-- Editor-Sheet -->
 <div class="sheet" id="editor-sheet" role="dialog" aria-modal="true" aria-labelledby="editor-title">
   <div class="sheet-head">
     <div class="t">
-      <div class="eyebrow">Archiv verwalten</div>
-      <div class="title display" id="editor-title">Akte bearbeiten</div>
+      <div class="eyebrow" data-i18n="edEyebrow">Archiv verwalten</div>
+      <div class="title display" id="editor-title" data-i18n="edTitle">Akte bearbeiten</div>
     </div>
-    <button class="sheet-close" id="editor-close" aria-label="Editor schließen">✕</button>
+    <button class="sheet-close" id="editor-close" aria-label="close">✕</button>
   </div>
   <div class="settings-body" id="editor-body">
     <div class="ed-section">
       <div class="field">
-        <label for="ed-run-name">Name der Akte</label>
+        <label for="ed-run-name" data-i18n="edRunName">Name der Akte</label>
         <input type="text" id="ed-run-name" autocomplete="off">
       </div>
       <div class="ed-row-btns" style="margin-top:10px;">
-        <button class="btn-secondary" id="ed-run-new">＋ Neue Akte anlegen</button>
-        <button class="btn-danger" id="ed-run-delete">Akte löschen</button>
+        <button class="btn-secondary" id="ed-run-new" data-i18n="edRunNew">＋ Neue Akte anlegen</button>
+        <button class="btn-danger" id="ed-run-delete" data-i18n="edRunDelete">Akte löschen</button>
       </div>
     </div>
 
     <div class="ed-section">
-      <h3>Neue Phase</h3>
+      <h3 data-i18n="edImportH">Liste importieren</h3>
+      <div class="field">
+        <textarea class="backup-text" id="ed-import-text" spellcheck="false" style="min-height:110px;"></textarea>
+        <div class="help" id="ed-import-help"></div>
+      </div>
+      <button class="btn-primary" id="ed-import-btn" data-i18n="edImportBtn">Als neue Akte importieren</button>
+    </div>
+
+    <div class="ed-section">
+      <h3 data-i18n="edNewPhaseH">Neue Phase</h3>
       <div class="ed-form" style="border-color: var(--line);">
         <div class="row2">
           <div class="field">
-            <label for="ed-ph-code">Kürzel</label>
-            <input type="text" id="ed-ph-code" placeholder="z. B. Akt 7">
+            <label for="ed-ph-code" data-i18n="edPhCode">Kürzel</label>
+            <input type="text" id="ed-ph-code">
           </div>
           <div class="field" style="flex:2;">
-            <label for="ed-ph-title">Titel</label>
-            <input type="text" id="ed-ph-title" placeholder="z. B. Rebirth beginnt">
+            <label for="ed-ph-title" data-i18n="edPhTitle">Titel</label>
+            <input type="text" id="ed-ph-title">
           </div>
         </div>
         <div class="check">
           <input type="checkbox" id="ed-ph-optional">
-          <label for="ed-ph-optional" style="all:unset; font-size:13.5px; cursor:pointer;">Optional – zählt nicht in den Gesamtfortschritt</label>
+          <label for="ed-ph-optional" style="all:unset; font-size:13.5px; cursor:pointer;" id="ed-ph-optional-lbl"></label>
         </div>
-        <button class="btn-primary" id="ed-ph-add">Phase hinzufügen</button>
+        <button class="btn-primary" id="ed-ph-add" data-i18n="edPhAdd">Phase hinzufügen</button>
       </div>
     </div>
 
     <div class="ed-section">
-      <h3>Phasen &amp; Einträge</h3>
+      <h3 data-i18n="edPhasesH">Phasen &amp; Einträge</h3>
       <div id="ed-item-form-slot"></div>
       <div id="ed-phase-list"></div>
     </div>
@@ -574,20 +607,41 @@
 <div class="sheet" id="backup-sheet" role="dialog" aria-modal="true" aria-labelledby="backup-title">
   <div class="sheet-head">
     <div class="t">
-      <div class="eyebrow">Daten übertragen</div>
-      <div class="title display" id="backup-title">Backup</div>
+      <div class="eyebrow" data-i18n="bkEyebrow">Daten übertragen</div>
+      <div class="title display" id="backup-title" data-i18n="bkTitle">Backup</div>
     </div>
-    <button class="sheet-close" id="backup-close" aria-label="Backup schließen">✕</button>
+    <button class="sheet-close" id="backup-close" aria-label="close">✕</button>
   </div>
   <div class="settings-body">
     <div class="field">
-      <label for="backup-text">Dein Archiv als Text (ohne API-Key)</label>
+      <label for="backup-text" data-i18n="bkLabel">Dein Archiv als Text (ohne API-Key)</label>
       <textarea class="backup-text" id="backup-text" spellcheck="false"></textarea>
-      <div class="help">Sichern: Text kopieren und z. B. in einer Notiz ablegen. Übertragen: Backup vom anderen Gerät hier einfügen und übernehmen.</div>
+      <div class="help" id="bk-help"></div>
     </div>
     <div class="ed-row-btns">
-      <button class="btn-secondary" id="backup-copy">In Zwischenablage kopieren</button>
-      <button class="btn-primary" id="backup-apply">Eingefügtes Backup übernehmen</button>
+      <button class="btn-secondary" id="backup-copy" data-i18n="bkCopy">In Zwischenablage kopieren</button>
+      <button class="btn-primary" id="backup-apply" data-i18n="bkApply">Eingefügtes Backup übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bewertungs-Sheet -->
+<div class="sheet" id="rating-sheet" role="dialog" aria-modal="true" aria-labelledby="rating-title">
+  <div class="sheet-head">
+    <div class="t">
+      <div class="eyebrow" data-i18n="rateEyebrow">Deine Bewertung</div>
+      <div class="title display" id="rating-title">…</div>
+    </div>
+    <button class="sheet-close" id="rating-close" aria-label="close">✕</button>
+  </div>
+  <div class="settings-body">
+    <div class="field">
+      <label for="rate-input" data-i18n="rateLabel">Bewertung (0–10, halbe Punkte erlaubt)</label>
+      <input type="text" inputmode="decimal" id="rate-input" placeholder="8,5">
+    </div>
+    <div class="ed-row-btns">
+      <button class="btn-primary" id="rate-save" data-i18n="save">Speichern</button>
+      <button class="btn-secondary" id="rate-clear" data-i18n="rateClear">Bewertung entfernen</button>
     </div>
   </div>
 </div>
@@ -604,13 +658,197 @@
     return out;
   }
 
-  // pre = so viele Hefte (von vorn) sind beim ersten Start schon als gelesen vorbelegt
+  // ---------- i18n ----------
+  var I18N = {
+    de: {
+      appTitle: 'GCPD Archiv', appSub: 'Fallakten · Leseprotokoll', cornerLbl: 'gelesen',
+      caseLbl: 'Akte', editBtn: '✎ Bearbeiten',
+      statRead: 'Hefte gelesen', statLeft: 'Noch offen', statPace: 'Tempo', statEta: 'Voraussichtlich fertig',
+      paceEdit: 'Tempo anpassen', paceApply: 'Übernehmen', paceAuto: 'Automatisch messen',
+      paceMeasured: '{v} <small>Hefte/Woche (gemessen)</small>',
+      paceManual: '{v} <small>Hefte/Woche (manuell)</small>',
+      paceAssumed: '{v} <small>Hefte/Woche (Annahme)</small>',
+      etaDone: 'Geschafft! 🦇',
+      nextTag: 'Als Nächstes', doneTag: 'Fertig', emptyTag: 'Leer',
+      nextIssue: '{title} – Heft {issue}',
+      doneText: 'Die ganze Akte ist gelesen. Fall abgeschlossen!',
+      emptyText: 'Noch keine Einträge in dieser Akte.',
+      recapBtn: '▶ Recap', askRun: '💬 Fragen zur Akte',
+      stamp: 'Fall abgeschlossen',
+      optionalTag: 'optional',
+      optionalNote: 'Diese Phase zählt nicht in den Gesamtfortschritt – nur fürs eigene Tracking.',
+      emptyRun: 'Diese Akte ist noch leer.<br>Über <strong>✎ Bearbeiten</strong> legst du Phasen und Einträge an.',
+      allBtn: 'Alle ✓', resetBtn: 'Zurücksetzen',
+      issueAria: '{title} – Heft {issue}', askAria: 'Gemini zu „{title}“ fragen',
+      footSettings: '⚙︎ Einstellungen', footBackup: 'Backup',
+      footNote: 'Fortschritt und API-Key werden nur lokal auf diesem Gerät gespeichert. Tipp: Heft antippen = einzeln umschalten, Heft gedrückt halten = „bis hierher gelesen“.',
+      chatEyebrow: 'Gemini fragen · spoilerfrei bis zu deiner Position', chatSend: 'Senden',
+      chatPlaceholder: 'Eigene Frage stellen …',
+      chatHelloItem: 'Frag mich alles zu „{title}“ – ich spoilere nichts über deine Position hinaus.',
+      chatHelloRun: 'Frag mich alles zu dieser Akte – Zusammenhänge, Empfehlungen, Einordnungen. Spoilerfrei bis zu deiner Position.',
+      qWhatHappened: 'Was bisher geschah?', qAbout: 'Worum geht es hier – spoilerfrei?',
+      qCommunity: 'Wie kam das bei der Community an, verglichen mit meiner Bewertung?',
+      qFullSection: 'Fasse diesen Abschnitt komplett zusammen',
+      qRunRecap: 'Was bisher geschah – über die ganze Liste?', qLookForward: 'Worauf darf ich mich als Nächstes freuen (spoilerfrei)?',
+      qConnections: 'Wie hängen die Serien gerade zusammen?',
+      recapPrompt: 'Ich will gleich weiterlesen. Gib mir ein kurzes Recap (3–5 Sätze) der zuletzt gelesenen Hefte, damit ich für das nächste Heft ({next}) vorbereitet bin. Keine Spoiler darüber hinaus.',
+      errKey: 'Google hat die Anfrage abgelehnt: {msg} – prüfe deinen API-Key in den Einstellungen.',
+      errRate: 'Rate-Limit erreicht (Free Tier). Warte kurz und versuch es nochmal.',
+      errEmpty: 'Leere Antwort von Gemini – möglicherweise hat ein Sicherheitsfilter gegriffen. Formuliere die Frage anders.',
+      errNet: 'Netzwerkfehler – bist du online?',
+      thinking: 'Gemini denkt nach',
+      setEyebrow: 'Einstellungen', setTitle: 'App & Gemini', setLang: 'Sprache', setModel: 'Modell', save: 'Speichern',
+      setKeyHelp: 'Kostenlos erhältlich unter <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Der Key bleibt auf diesem Gerät und wird nur an Google geschickt – er ist bewusst nicht Teil des Backups.',
+      setModelHelp: '„gemini-flash-latest“ zeigt immer auf das aktuelle Flash-Modell. Alternativ z. B. „gemini-flash-lite-latest“ (schneller/billiger).',
+      setGrounding: 'Google-Suche einschalten – Gemini recherchiert dann z. B. Community-Bewertungen live, statt nur aus dem Gedächtnis zu antworten.',
+      toastNeedKey: 'Zuerst den Gemini API-Key eintragen', toastSaved: 'Gemini ist eingerichtet',
+      toastSavedNoKey: 'Gespeichert – ohne API-Key bleibt der Chat aus',
+      edEyebrow: 'Archiv verwalten', edTitle: 'Akte bearbeiten', edRunName: 'Name der Akte',
+      edRunNew: '＋ Neue Akte anlegen', edRunDelete: 'Akte löschen', edConfirm: 'Wirklich löschen?',
+      edImportH: 'Liste importieren', edImportBtn: 'Als neue Akte importieren',
+      edImportHelp: 'Markdown-Checkliste einfügen: Überschriften werden Phasen, Zeilen wie „* [ ] Batman (2011) #1–12 (Notiz)“ werden Einträge. „[x]“ markiert als gelesen.',
+      edImportEmpty: 'Nichts zum Importieren gefunden – ist es eine Checkliste mit „* [ ]“-Zeilen?',
+      edImportDone: '{items} Einträge in {phases} Phasen importiert',
+      edNewPhaseH: 'Neue Phase', edPhCode: 'Kürzel', edPhTitle: 'Titel', edPhAdd: 'Phase hinzufügen',
+      edPhCodePh: 'z. B. Akt 7', edPhTitlePh: 'z. B. Rebirth beginnt',
+      edOptionalLbl: 'Optional – zählt nicht in den Gesamtfortschritt',
+      edPhasesH: 'Phasen & Einträge', edPhEdit: 'Phase bearbeiten', edAddItem: '＋ Eintrag',
+      edItemNewIn: 'Neuer Eintrag in „{code}“', edItemEdit: 'Eintrag bearbeiten',
+      edItemTitle: 'Titel', edItemNote: 'Notiz (optional)', edItemIssues: 'Hefte',
+      edItemTitlePh: 'z. B. Batman (2016) #1–6', edItemNotePh: 'z. B. Rebirth-Auftakt', edItemIssuesPh: 'z. B. 1–6 oder 1, 3, Annual 1',
+      edIssuesHelp: 'Bereiche mit Bindestrich, mehrere mit Komma. Auch Text erlaubt („Annual 1“, „Vol. 2“).',
+      edCancel: 'Abbrechen', edNoPhases: 'Noch keine Phasen – leg oben die erste an.',
+      edIssueCount: '({n} Hefte)',
+      toastNeedTitle: 'Bitte einen Titel angeben', toastNeedIssue: 'Bitte mindestens ein Heft angeben',
+      toastItemSaved: 'Eintrag aktualisiert', toastItemNew: 'Eintrag angelegt', toastItemDel: 'Eintrag gelöscht',
+      toastPhSaved: 'Phase aktualisiert', toastPhNew: 'Phase „{title}“ angelegt', toastPhDel: 'Phase gelöscht',
+      toastRunNew: 'Neue Akte angelegt – gib ihr oben einen Namen', toastRunDel: 'Akte gelöscht', toastRunRenamed: 'Akte umbenannt',
+      newRunName: 'Neue Akte',
+      bkEyebrow: 'Daten übertragen', bkTitle: 'Backup', bkLabel: 'Dein Archiv als Text (ohne API-Key)',
+      bkHelp: 'Sichern: Text kopieren und z. B. in einer Notiz ablegen. Übertragen: Backup vom anderen Gerät hier einfügen und übernehmen.',
+      bkCopy: 'In Zwischenablage kopieren', bkApply: 'Eingefügtes Backup übernehmen',
+      toastBkCopied: 'Backup in die Zwischenablage kopiert (ohne API-Key)',
+      toastBkCopiedSel: 'Backup kopiert – Text war markiert', toastBkBlocked: 'Kopieren blockiert – Text bitte manuell markieren',
+      toastBkEmptyField: 'Das Textfeld ist leer', toastBkRestored: 'Backup wiederhergestellt', toastBkBad: 'Das sah nicht wie ein gültiges Backup aus',
+      toastUpTo: '„{title}“ bis Heft {issue} als gelesen markiert',
+      toastPaceNum: 'Bitte eine Zahl größer 0 eingeben', toastPaceAuto: 'Tempo wird automatisch aus deinem Leseverlauf gemessen',
+      rateEyebrow: 'Deine Bewertung', rateLabel: 'Bewertung (0–10, halbe Punkte erlaubt)', rateClear: 'Bewertung entfernen',
+      rateAria: '„{title}“ bewerten', toastRated: 'Bewertung gespeichert', toastRateCleared: 'Bewertung entfernt'
+    },
+    en: {
+      appTitle: 'GCPD Archive', appSub: 'Case files · Reading log', cornerLbl: 'read',
+      caseLbl: 'Case', editBtn: '✎ Edit',
+      statRead: 'Issues read', statLeft: 'Remaining', statPace: 'Pace', statEta: 'Estimated finish',
+      paceEdit: 'Adjust pace', paceApply: 'Apply', paceAuto: 'Measure automatically',
+      paceMeasured: '{v} <small>issues/week (measured)</small>',
+      paceManual: '{v} <small>issues/week (manual)</small>',
+      paceAssumed: '{v} <small>issues/week (assumed)</small>',
+      etaDone: 'Done! 🦇',
+      nextTag: 'Up next', doneTag: 'Done', emptyTag: 'Empty',
+      nextIssue: '{title} – issue {issue}',
+      doneText: 'The whole case file is read. Case closed!',
+      emptyText: 'No entries in this case file yet.',
+      recapBtn: '▶ Recap', askRun: '💬 Ask about this case',
+      stamp: 'Case closed',
+      optionalTag: 'optional',
+      optionalNote: 'This phase does not count toward overall progress – tracking only.',
+      emptyRun: 'This case file is still empty.<br>Use <strong>✎ Edit</strong> to add phases and entries.',
+      allBtn: 'All ✓', resetBtn: 'Reset',
+      issueAria: '{title} – issue {issue}', askAria: 'Ask Gemini about “{title}”',
+      footSettings: '⚙︎ Settings', footBackup: 'Backup',
+      footNote: 'Progress and API key are stored only on this device. Tip: tap an issue to toggle it, press and hold to mark “read up to here”.',
+      chatEyebrow: 'Ask Gemini · spoiler-free up to your position', chatSend: 'Send',
+      chatPlaceholder: 'Ask your own question …',
+      chatHelloItem: 'Ask me anything about “{title}” – I won’t spoil anything beyond your position.',
+      chatHelloRun: 'Ask me anything about this case file – connections, recommendations, context. Spoiler-free up to your position.',
+      qWhatHappened: 'What happened so far?', qAbout: 'What is this about – spoiler-free?',
+      qCommunity: 'How did the community receive this, compared to my rating?',
+      qFullSection: 'Summarize this entire section',
+      qRunRecap: 'What happened so far – across the whole list?', qLookForward: 'What can I look forward to next (spoiler-free)?',
+      qConnections: 'How do the series connect right now?',
+      recapPrompt: 'I’m about to continue reading. Give me a short recap (3–5 sentences) of the issues I read most recently, so I’m ready for the next issue ({next}). No spoilers beyond that.',
+      errKey: 'Google rejected the request: {msg} – check your API key in the settings.',
+      errRate: 'Rate limit reached (free tier). Wait a moment and try again.',
+      errEmpty: 'Empty response from Gemini – a safety filter may have triggered. Try rephrasing.',
+      errNet: 'Network error – are you online?',
+      thinking: 'Gemini is thinking',
+      setEyebrow: 'Settings', setTitle: 'App & Gemini', setLang: 'Language', setModel: 'Model', save: 'Save',
+      setKeyHelp: 'Free at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. The key stays on this device and is only sent to Google – it is deliberately excluded from backups.',
+      setModelHelp: '“gemini-flash-latest” always points to the current Flash model. Alternatively e.g. “gemini-flash-lite-latest” (faster/cheaper).',
+      setGrounding: 'Enable Google Search – Gemini will research things like community ratings live instead of answering from memory alone.',
+      toastNeedKey: 'Enter your Gemini API key first', toastSaved: 'Gemini is set up',
+      toastSavedNoKey: 'Saved – chat stays off without an API key',
+      edEyebrow: 'Manage archive', edTitle: 'Edit case file', edRunName: 'Case file name',
+      edRunNew: '＋ New case file', edRunDelete: 'Delete case file', edConfirm: 'Really delete?',
+      edImportH: 'Import a list', edImportBtn: 'Import as new case file',
+      edImportHelp: 'Paste a Markdown checklist: headings become phases, lines like “* [ ] Batman (2011) #1–12 (note)” become entries. “[x]” marks as read.',
+      edImportEmpty: 'Nothing to import – is it a checklist with “* [ ]” lines?',
+      edImportDone: 'Imported {items} entries in {phases} phases',
+      edNewPhaseH: 'New phase', edPhCode: 'Label', edPhTitle: 'Title', edPhAdd: 'Add phase',
+      edPhCodePh: 'e.g. Act 7', edPhTitlePh: 'e.g. Rebirth begins',
+      edOptionalLbl: 'Optional – does not count toward overall progress',
+      edPhasesH: 'Phases & entries', edPhEdit: 'Edit phase', edAddItem: '＋ Entry',
+      edItemNewIn: 'New entry in “{code}”', edItemEdit: 'Edit entry',
+      edItemTitle: 'Title', edItemNote: 'Note (optional)', edItemIssues: 'Issues',
+      edItemTitlePh: 'e.g. Batman (2016) #1–6', edItemNotePh: 'e.g. Rebirth kickoff', edItemIssuesPh: 'e.g. 1–6 or 1, 3, Annual 1',
+      edIssuesHelp: 'Ranges with a dash, several with commas. Text is allowed too (“Annual 1”, “Vol. 2”).',
+      edCancel: 'Cancel', edNoPhases: 'No phases yet – create the first one above.',
+      edIssueCount: '({n} issues)',
+      toastNeedTitle: 'Please enter a title', toastNeedIssue: 'Please enter at least one issue',
+      toastItemSaved: 'Entry updated', toastItemNew: 'Entry created', toastItemDel: 'Entry deleted',
+      toastPhSaved: 'Phase updated', toastPhNew: 'Phase “{title}” created', toastPhDel: 'Phase deleted',
+      toastRunNew: 'New case file created – give it a name above', toastRunDel: 'Case file deleted', toastRunRenamed: 'Case file renamed',
+      newRunName: 'New case file',
+      bkEyebrow: 'Transfer data', bkTitle: 'Backup', bkLabel: 'Your archive as text (without API key)',
+      bkHelp: 'To save: copy the text into e.g. a note. To transfer: paste a backup from another device here and apply it.',
+      bkCopy: 'Copy to clipboard', bkApply: 'Apply pasted backup',
+      toastBkCopied: 'Backup copied to clipboard (without API key)',
+      toastBkCopiedSel: 'Backup copied – text was selected', toastBkBlocked: 'Copy blocked – please select the text manually',
+      toastBkEmptyField: 'The text field is empty', toastBkRestored: 'Backup restored', toastBkBad: 'That did not look like a valid backup',
+      toastUpTo: 'Marked “{title}” as read up to issue {issue}',
+      toastPaceNum: 'Please enter a number greater than 0', toastPaceAuto: 'Pace is now measured automatically from your reading history',
+      rateEyebrow: 'Your rating', rateLabel: 'Rating (0–10, half points allowed)', rateClear: 'Remove rating',
+      rateAria: 'Rate “{title}”', toastRated: 'Rating saved', toastRateCleared: 'Rating removed'
+    }
+  };
+
+  function lang() { return (state && state.settings.lang) || 'de'; }
+  function t(key, params) {
+    var dict = I18N[lang()] || I18N.de;
+    var s = dict[key] !== undefined ? dict[key] : (I18N.de[key] !== undefined ? I18N.de[key] : key);
+    if (params) Object.keys(params).forEach(function (k) { s = s.split('{' + k + '}').join(params[k]); });
+    return s;
+  }
+  function locale() { return lang() === 'de' ? 'de-DE' : 'en-US'; }
+  function fmtNum(v) { return v.toLocaleString(locale()); }
+
+  function applyLang() {
+    document.documentElement.lang = lang();
+    document.title = t('appTitle');
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      el.textContent = t(el.getAttribute('data-i18n'));
+    });
+    document.getElementById('chat-input').placeholder = t('chatPlaceholder');
+    document.getElementById('ed-ph-code').placeholder = t('edPhCodePh');
+    document.getElementById('ed-ph-title').placeholder = t('edPhTitlePh');
+    // Hilfetexte mit Links/Markup (feste, sichere Strings aus dem Wörterbuch)
+    document.getElementById('foot-note').textContent = t('footNote');
+    document.getElementById('set-key-help').innerHTML = t('setKeyHelp');
+    document.getElementById('set-model-help').textContent = t('setModelHelp');
+    document.getElementById('set-grounding-lbl').textContent = t('setGrounding');
+    document.getElementById('ed-import-help').textContent = t('edImportHelp');
+    document.getElementById('ed-ph-optional-lbl').textContent = t('edOptionalLbl');
+    document.getElementById('bk-help').textContent = t('bkHelp');
+  }
+
+  // ---------- Standard-Daten ----------
+  // pre = beim ersten Start als gelesen vorbelegt; rating = vorbelegte Bewertung
   var DEFAULT_PHASES = [
     { id: 'p0', code: 'Phase 0', title: 'Das Fundament (Dein Einstieg)', items: [
-      { id: 'p0-ga', title: 'Gotham Academy (2014) #1–6', note: 'Deine Bewertung: 8/10', issues: range(1, 6), pre: 6 },
-      { id: 'p0-bm', title: 'Batman (2011) #1–12', note: 'Der Rat der Eulen – deine Bewertung: 9,2/10', issues: range(1, 12), pre: 12 },
-      { id: 'p0-nw', title: 'Nightwing (2011) #1–14', note: 'Deine Bewertung: 7,5/10', issues: range(1, 14), pre: 14 },
-      { id: 'p0-br', title: 'Batman and Robin (2011) #1–14', note: 'Nobody-Arc – deine Bewertung: 9,5/10', issues: range(1, 14), pre: 8 },
+      { id: 'p0-ga', title: 'Gotham Academy (2014) #1–6', note: '', issues: range(1, 6), pre: 6, rating: 8 },
+      { id: 'p0-bm', title: 'Batman (2011) #1–12', note: 'Der Rat der Eulen', issues: range(1, 12), pre: 12, rating: 9.2 },
+      { id: 'p0-nw', title: 'Nightwing (2011) #1–14', note: '', issues: range(1, 14), pre: 14, rating: 7.5 },
+      { id: 'p0-br', title: 'Batman and Robin (2011) #1–14', note: 'Nobody-Arc', issues: range(1, 14), pre: 8, rating: 9.5 },
       { id: 'p0-ann', title: 'Batman (2011) Annual #1', note: 'Wichtig für Freezes Origin', issues: ['Annual 1'], pre: 0 },
       { id: 'p0-dc', title: 'Detective Comics (2011) #1–12', note: 'Dollmaker & Jokers Gesicht', issues: range(1, 12), pre: 5 },
       { id: 'p0-bg', title: 'Batgirl (2011) #1–12', note: 'Barbaras Rückkehr & PTBS', issues: range(1, 12), pre: 0 },
@@ -717,15 +955,29 @@
     return read;
   }
 
+  function seedRatings(phases) {
+    var ratings = {};
+    phases.forEach(function (ph) {
+      ph.items.forEach(function (it) {
+        if (it.rating) ratings[it.id] = it.rating;
+      });
+    });
+    return ratings;
+  }
+
   function defaultState() {
     return {
       version: 2,
       runs: [{ id: 'gotham', name: 'Der Gotham-Run', phases: stripPre(DEFAULT_PHASES) }],
       activeRun: 'gotham',
       read: { gotham: seedRead(DEFAULT_PHASES) },
+      ratings: { gotham: seedRatings(DEFAULT_PHASES) },
       history: { gotham: {} },
       paceManual: {},
-      settings: { apiKey: '', model: 'gemini-flash-latest', grounding: false }
+      settings: {
+        apiKey: '', model: 'gemini-flash-latest', grounding: false,
+        lang: (navigator.language || 'de').slice(0, 2) === 'de' ? 'de' : 'en'
+      }
     };
   }
 
@@ -736,7 +988,9 @@
         var s = JSON.parse(raw);
         if (!s.history) s.history = {};
         if (!s.paceManual) s.paceManual = {};
+        if (!s.ratings) s.ratings = {};
         if (!s.settings) s.settings = defaultState().settings;
+        if (!s.settings.lang) s.settings.lang = defaultState().settings.lang;
         if (!s.runs || !s.runs.length) return defaultState();
         if (!s.runs.some(function (r) { return r.id === s.activeRun; })) s.activeRun = s.runs[0].id;
         return s;
@@ -753,7 +1007,11 @@
         }
         if (old.history) d.history.gotham = old.history;
         if (old.paceManual) d.paceManual.gotham = old.paceManual;
-        if (old.settings) d.settings = old.settings;
+        if (old.settings) {
+          d.settings.apiKey = old.settings.apiKey || '';
+          d.settings.model = old.settings.model || d.settings.model;
+          d.settings.grounding = !!old.settings.grounding;
+        }
         return d;
       }
     } catch (e) { /* korrupter Speicher -> neu anfangen */ }
@@ -777,6 +1035,10 @@
   function runRead() {
     if (!state.read[state.activeRun]) state.read[state.activeRun] = {};
     return state.read[state.activeRun];
+  }
+  function runRatings() {
+    if (!state.ratings[state.activeRun]) state.ratings[state.activeRun] = {};
+    return state.ratings[state.activeRun];
   }
   function itemRead(itemId) {
     var r = runRead();
@@ -839,7 +1101,7 @@
   }
 
   function fmtDate(d) {
-    return d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+    return d.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
   }
 
   // ---------- Rendering ----------
@@ -864,7 +1126,7 @@
     if (!phases.length) {
       var empty = document.createElement('div');
       empty.className = 'empty-run';
-      empty.innerHTML = 'Diese Akte ist noch leer.<br>Über <strong>✎ Bearbeiten</strong> legst du Phasen und Einträge an.';
+      empty.innerHTML = t('emptyRun');
       phasesEl.appendChild(empty);
       return;
     }
@@ -875,11 +1137,16 @@
       det.id = 'phase-' + ph.id;
 
       var sum = document.createElement('summary');
+      // Stempel liegt in der summary, damit er auch bei zugeklappter Phase sichtbar ist
+      var stamp = document.createElement('div');
+      stamp.className = 'stamp';
+      stamp.textContent = t('stamp');
+      sum.appendChild(stamp);
       var phHead = document.createElement('div');
       phHead.className = 'ph-head';
       var eyebrow = document.createElement('div');
       eyebrow.className = 'ph-eyebrow';
-      eyebrow.textContent = ph.code + (ph.optional ? ' · optional' : '');
+      eyebrow.textContent = ph.code + (ph.optional ? ' · ' + t('optionalTag') : '');
       var phTitle = document.createElement('div');
       phTitle.className = 'ph-title display';
       phTitle.textContent = ph.title;
@@ -906,7 +1173,7 @@
       if (ph.optional) {
         var note = document.createElement('p');
         note.className = 'ph-optional-note';
-        note.textContent = 'Diese Phase zählt nicht in den Gesamtfortschritt – nur fürs eigene Tracking.';
+        note.textContent = t('optionalNote');
         body.appendChild(note);
       }
 
@@ -923,10 +1190,18 @@
         countEl.className = 'item-count';
         countEl.id = 'icount-' + it.id;
         head.appendChild(countEl);
+
+        var rateBtn = document.createElement('button');
+        rateBtn.className = 'item-rate';
+        rateBtn.id = 'irate-' + it.id;
+        rateBtn.setAttribute('aria-label', t('rateAria', { title: it.title }));
+        rateBtn.addEventListener('click', function () { openRating(it); });
+        head.appendChild(rateBtn);
+
         var askBtn = document.createElement('button');
         askBtn.className = 'item-ask';
         askBtn.textContent = '💬';
-        askBtn.setAttribute('aria-label', 'Gemini zu „' + it.title + '“ fragen');
+        askBtn.setAttribute('aria-label', t('askAria', { title: it.title }));
         askBtn.addEventListener('click', function () { openChat(it, ph); });
         head.appendChild(askBtn);
         var allBtn = document.createElement('button');
@@ -950,7 +1225,7 @@
           b.className = 'chip';
           b.id = 'chip-' + it.id + '-' + idx;
           b.textContent = label;
-          b.setAttribute('aria-label', it.title + ' – Heft ' + label);
+          b.setAttribute('aria-label', t('issueAria', { title: it.title, issue: label }));
           attachChipHandlers(b, it, idx);
           chips.appendChild(b);
         });
@@ -1008,7 +1283,7 @@
     runRead()[item.id] = arr;
     save();
     render();
-    toast('„' + item.title + '“ bis Heft ' + item.issues[idx] + ' als gelesen markiert');
+    toast(t('toastUpTo', { title: item.title, issue: item.issues[idx] }));
   }
 
   function toggleAll(item) {
@@ -1022,10 +1297,10 @@
     var total = mainTotal();
     var read = mainReadCount();
     var pct = total ? (read / total) * 100 : 0;
-    var pctText = (Math.round(pct * 10) / 10).toLocaleString('de-DE') + ' %';
+    var pctText = fmtNum(Math.round(pct * 10) / 10) + ' %';
 
     document.getElementById('main-fill').style.width = pct + '%';
-    document.getElementById('main-label').textContent = read + ' / ' + total + ' Hefte · ' + pctText;
+    document.getElementById('main-label').textContent = read + ' / ' + total + ' · ' + pctText;
     document.getElementById('main-bar').setAttribute('aria-valuenow', String(Math.round(pct)));
     document.getElementById('corner-pct').textContent = Math.round(pct) + '%';
     document.getElementById('stat-read').textContent = read;
@@ -1033,21 +1308,15 @@
 
     var pace = currentPace();
     var paceEl = document.getElementById('stat-pace');
-    var paceVal = (Math.round(pace.v * 10) / 10).toLocaleString('de-DE');
-    if (pace.auto) {
-      paceEl.innerHTML = paceVal + ' <small>Hefte/Woche (gemessen)</small>';
-    } else if (pace.fallback) {
-      paceEl.innerHTML = paceVal + ' <small>Hefte/Woche (Annahme)</small>';
-    } else {
-      paceEl.innerHTML = paceVal + ' <small>Hefte/Woche (manuell)</small>';
-    }
+    var paceVal = fmtNum(Math.round(pace.v * 10) / 10);
+    paceEl.innerHTML = t(pace.auto ? 'paceMeasured' : (pace.fallback ? 'paceAssumed' : 'paceManual'), { v: paceVal });
 
     var etaEl = document.getElementById('stat-eta');
     var remaining = total - read;
     if (total === 0) {
       etaEl.textContent = '–';
     } else if (remaining === 0) {
-      etaEl.textContent = 'Geschafft! 🦇';
+      etaEl.textContent = t('etaDone');
     } else if (pace.v > 0) {
       var days = Math.ceil(remaining / (pace.v / 7));
       var eta = new Date();
@@ -1059,13 +1328,21 @@
 
     var nx = nextUnread();
     var nextEl = document.getElementById('next-up-text');
+    nextEl.innerHTML = '';
+    var tag = document.createElement('span');
+    tag.className = 'tag';
     if (nx) {
-      nextEl.innerHTML = '<span class="tag">Als Nächstes</span> ';
-      nextEl.appendChild(document.createTextNode(nx.item.title.split(' #')[0] + ' – Heft ' + nx.item.issues[nx.idx]));
+      tag.textContent = t('nextTag');
+      nextEl.appendChild(tag);
+      nextEl.appendChild(document.createTextNode(' ' + t('nextIssue', { title: nx.item.title.split(' #')[0], issue: nx.item.issues[nx.idx] })));
     } else if (total > 0) {
-      nextEl.innerHTML = '<span class="tag">Fertig</span> Die ganze Akte ist gelesen. Fall abgeschlossen!';
+      tag.textContent = t('doneTag');
+      nextEl.appendChild(tag);
+      nextEl.appendChild(document.createTextNode(' ' + t('doneText')));
     } else {
-      nextEl.innerHTML = '<span class="tag">Leer</span> Noch keine Einträge in dieser Akte.';
+      tag.textContent = t('emptyTag');
+      nextEl.appendChild(tag);
+      nextEl.appendChild(document.createTextNode(' ' + t('emptyText')));
     }
 
     activePhases().forEach(function (ph) {
@@ -1077,7 +1354,13 @@
         var countEl = document.getElementById('icount-' + it.id);
         if (countEl) countEl.textContent = itRead + '/' + it.issues.length;
         var allBtn = document.getElementById('iall-' + it.id);
-        if (allBtn) allBtn.textContent = itRead === it.issues.length ? 'Zurücksetzen' : 'Alle ✓';
+        if (allBtn) allBtn.textContent = itRead === it.issues.length ? t('resetBtn') : t('allBtn');
+        var rateBtn = document.getElementById('irate-' + it.id);
+        if (rateBtn) {
+          var r = runRatings()[it.id];
+          rateBtn.textContent = r ? '★ ' + fmtNum(r) : '★';
+          rateBtn.classList.toggle('rated', !!r);
+        }
         it.issues.forEach(function (_, idx) {
           var chip = document.getElementById('chip-' + it.id + '-' + idx);
           if (!chip) return;
@@ -1091,6 +1374,8 @@
       if (cEl) cEl.textContent = phRead + '/' + phTotal;
       var fEl = document.getElementById('phfill-' + ph.id);
       if (fEl) fEl.style.width = (phTotal ? (phRead / phTotal) * 100 : 0) + '%';
+      var detEl = document.getElementById('phase-' + ph.id);
+      if (detEl) detEl.classList.toggle('complete', phTotal > 0 && phRead === phTotal);
     });
   }
 
@@ -1099,6 +1384,58 @@
     save();
     rebuildAll();
   });
+
+  // ---------- Bewertungen ----------
+  var ratingSheet = document.getElementById('rating-sheet');
+  var ratingItem = null;
+
+  function openRating(item) {
+    ratingItem = item;
+    document.getElementById('rating-title').textContent = item.title;
+    var r = runRatings()[item.id];
+    document.getElementById('rate-input').value = r ? fmtNum(r) : '';
+    openSheet(ratingSheet);
+    document.getElementById('rate-input').focus();
+  }
+
+  document.getElementById('rating-close').addEventListener('click', closeSheets);
+  document.getElementById('rate-save').addEventListener('click', function () {
+    if (!ratingItem) return;
+    var v = parseFloat(document.getElementById('rate-input').value.trim().replace(',', '.'));
+    if (isNaN(v) || v < 0 || v > 10) { toast(t('toastPaceNum')); return; }
+    runRatings()[ratingItem.id] = Math.round(v * 10) / 10;
+    save();
+    render();
+    closeSheets();
+    toast(t('toastRated'));
+  });
+  document.getElementById('rate-clear').addEventListener('click', function () {
+    if (!ratingItem) return;
+    delete runRatings()[ratingItem.id];
+    save();
+    render();
+    closeSheets();
+    toast(t('toastRateCleared'));
+  });
+
+  // ---------- Sheets: gemeinsame Öffnen/Schließen-Logik ----------
+  var backdrop = document.getElementById('backdrop');
+  var chatSheet = document.getElementById('chat-sheet');
+  var settingsSheet = document.getElementById('settings-sheet');
+  var editorSheet = document.getElementById('editor-sheet');
+  var backupSheet = document.getElementById('backup-sheet');
+  var allSheets = [chatSheet, settingsSheet, editorSheet, backupSheet, ratingSheet];
+
+  function openSheet(sheet) {
+    allSheets.forEach(function (s) { s.classList.toggle('open', s === sheet); });
+    backdrop.classList.add('open');
+  }
+  function closeSheets() {
+    allSheets.forEach(function (s) { s.classList.remove('open'); });
+    backdrop.classList.remove('open');
+  }
+  backdrop.addEventListener('click', closeSheets);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheets(); });
 
   // Zweistufiges Löschen statt confirm(): erster Klick scharfschalten, zweiter löscht
   function armDanger(btn, onConfirm) {
@@ -1110,7 +1447,7 @@
       }
       btn.dataset.armed = '1';
       var orig = btn.textContent;
-      btn.textContent = 'Wirklich löschen?';
+      btn.textContent = t('edConfirm');
       setTimeout(function () {
         if (btn.isConnected && btn.dataset.armed) {
           delete btn.dataset.armed;
@@ -1120,11 +1457,67 @@
     });
   }
 
-  // ---------- Editor: Akten, Phasen & Einträge ----------
-  var editorSheet = document.getElementById('editor-sheet');
+  // ---------- Markdown-Import ----------
+  function parseMarkdownList(md) {
+    var phases = [];
+    var readSeed = {};
+    var current = null;
+
+    function ensurePhase(codeTitle) {
+      current = { id: uid(), code: codeTitle ? codeTitle.code : 'Phase ' + (phases.length + 1), title: codeTitle ? codeTitle.title : 'Import', optional: false, items: [] };
+      phases.push(current);
+    }
+
+    md.split('\n').forEach(function (line) {
+      var l = line.trim();
+      if (!l) return;
+      var m = l.match(/^[-*]\s*\[( |x|X|\/)\]\s*(.+)$/);
+      if (m) {
+        var marker = m[1].toLowerCase();
+        var text = m[2].trim();
+        // Notiz aus letzter Klammergruppe am Ende ziehen
+        var note = '';
+        var noteMatch = text.match(/\(([^()]*)\)\s*$/);
+        if (noteMatch) {
+          note = noteMatch[1].trim();
+          text = text.slice(0, noteMatch.index).trim();
+        }
+        // Heftnummern einsammeln: erst Bereiche, dann einzelne #n, dann Annual
+        var issues = [];
+        var rest = text;
+        rest = rest.replace(/#?(\d+)\s*[–—-]\s*#?(\d+)/g, function (_, a, b) {
+          a = parseInt(a, 10); b = parseInt(b, 10);
+          if (a <= b && b - a < 500) { for (var i = a; i <= b; i++) issues.push(String(i)); }
+          return ' ';
+        });
+        rest = rest.replace(/Annual\s*#?(\d+)/gi, function (_, n) { issues.push('Annual ' + n); return ' '; });
+        rest.replace(/#(\d+)\b/g, function (_, n) { issues.push(String(n)); return ' '; });
+        if (!issues.length) issues = ['1'];
+        var item = { id: uid(), title: text.replace(/\s+/g, ' ').trim() || 'Eintrag', note: note, issues: issues };
+        if (!current) ensurePhase(null);
+        current.items.push(item);
+        if (marker === 'x') readSeed[item.id] = issues.map(function (_, i) { return i; });
+        return;
+      }
+      // Keine Checkbox-Zeile -> Phasen-Überschrift
+      var header = l.replace(/^[#>\s]*/, '').replace(/^[^0-9A-Za-zÄÖÜäöüß]+\s*/, '').trim();
+      if (!header) return;
+      var parts = header.split(':');
+      if (parts.length > 1) {
+        ensurePhase({ code: parts[0].trim(), title: parts.slice(1).join(':').trim() });
+      } else {
+        ensurePhase({ code: 'Phase ' + (phases.length + 1), title: header });
+      }
+    });
+
+    // Leere Phasen (reine Zwischen-Texte) entfernen
+    phases = phases.filter(function (p) { return p.items.length > 0; });
+    return { phases: phases, readSeed: readSeed };
+  }
+
+  // ---------- Editor ----------
   var edForm = null; // {mode: 'add'|'edit'|'phase', phaseId, itemId}
 
-  // "1–12", "1,3,5", "21-27, 29-34", "Annual 1" -> Liste von Heft-Labels
   function parseIssues(str) {
     var out = [];
     String(str || '').split(',').forEach(function (tok) {
@@ -1140,7 +1533,6 @@
     return out;
   }
 
-  // Liste von Labels -> kompakte Eingabe-Notation ("1–12, Annual 1")
   function compressIssues(issues) {
     var out = [];
     var i = 0;
@@ -1168,18 +1560,13 @@
   function openEditor() {
     edForm = null;
     renderEditor();
-    backdrop.classList.add('open');
-    chatSheet.classList.remove('open');
-    settingsSheet.classList.remove('open');
-    if (backupSheet) backupSheet.classList.remove('open');
-    editorSheet.classList.add('open');
+    openSheet(editorSheet);
   }
 
   function renderEditor() {
     document.getElementById('ed-run-name').value = activeRun().name;
     document.getElementById('ed-run-delete').style.display = state.runs.length > 1 ? '' : 'none';
 
-    // Formular-Slot (Eintrag hinzufügen/bearbeiten oder Phase bearbeiten)
     var slot = document.getElementById('ed-item-form-slot');
     slot.innerHTML = '';
     if (edForm && edForm.mode === 'phase') {
@@ -1187,15 +1574,15 @@
       var pForm = document.createElement('div');
       pForm.className = 'ed-form';
       pForm.innerHTML =
-        '<div style="font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.1em;">Phase bearbeiten</div>' +
+        '<div style="font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.1em;">' + t('edPhEdit') + '</div>' +
         '<div class="row2">' +
-          '<div class="field"><label for="pf-code">Kürzel</label><input type="text" id="pf-code"></div>' +
-          '<div class="field" style="flex:2;"><label for="pf-title">Titel</label><input type="text" id="pf-title"></div>' +
+          '<div class="field"><label for="pf-code">' + t('edPhCode') + '</label><input type="text" id="pf-code"></div>' +
+          '<div class="field" style="flex:2;"><label for="pf-title">' + t('edPhTitle') + '</label><input type="text" id="pf-title"></div>' +
         '</div>' +
         '<div class="check"><input type="checkbox" id="pf-optional">' +
-          '<label for="pf-optional" style="all:unset; font-size:13.5px; cursor:pointer;">Optional – zählt nicht in den Gesamtfortschritt</label></div>' +
-        '<div class="ed-row-btns"><button class="btn-primary" id="pf-save">Speichern</button>' +
-        '<button class="btn-secondary" id="pf-cancel">Abbrechen</button></div>';
+          '<label for="pf-optional" style="all:unset; font-size:13.5px; cursor:pointer;">' + t('edOptionalLbl') + '</label></div>' +
+        '<div class="ed-row-btns"><button class="btn-primary" id="pf-save">' + t('save') + '</button>' +
+        '<button class="btn-secondary" id="pf-cancel">' + t('edCancel') + '</button></div>';
       slot.appendChild(pForm);
       pForm.querySelector('#pf-code').value = phEdit.code;
       pForm.querySelector('#pf-title').value = phEdit.title;
@@ -1203,7 +1590,7 @@
       pForm.querySelector('#pf-save').addEventListener('click', function () {
         var code = pForm.querySelector('#pf-code').value.trim();
         var title = pForm.querySelector('#pf-title').value.trim();
-        if (!title) { toast('Bitte einen Titel angeben'); return; }
+        if (!title) { toast(t('toastNeedTitle')); return; }
         phEdit.code = code || phEdit.code;
         phEdit.title = title;
         phEdit.optional = pForm.querySelector('#pf-optional').checked;
@@ -1211,7 +1598,7 @@
         save();
         renderEditor();
         rebuildAll();
-        toast('Phase aktualisiert');
+        toast(t('toastPhSaved'));
       });
       pForm.querySelector('#pf-cancel').addEventListener('click', function () {
         edForm = null;
@@ -1224,14 +1611,14 @@
       form.className = 'ed-form';
       form.innerHTML =
         '<div style="font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.1em;">' +
-          (editing ? 'Eintrag bearbeiten' : 'Neuer Eintrag in „' + ph.code + '“') +
+          (editing ? t('edItemEdit') : t('edItemNewIn', { code: ph.code })) +
         '</div>' +
-        '<div class="field"><label for="ef-title">Titel</label><input type="text" id="ef-title" placeholder="z. B. Batman (2016) #1–6"></div>' +
-        '<div class="field"><label for="ef-note">Notiz (optional)</label><input type="text" id="ef-note" placeholder="z. B. Rebirth-Auftakt"></div>' +
-        '<div class="field"><label for="ef-issues">Hefte</label><input type="text" id="ef-issues" placeholder="z. B. 1–6 oder 1, 3, Annual 1">' +
-          '<div class="help">Bereiche mit Bindestrich, mehrere mit Komma. Auch Text erlaubt („Annual 1“, „Vol. 2“).</div></div>' +
-        '<div class="ed-row-btns"><button class="btn-primary" id="ef-save">Speichern</button>' +
-        '<button class="btn-secondary" id="ef-cancel">Abbrechen</button></div>';
+        '<div class="field"><label for="ef-title">' + t('edItemTitle') + '</label><input type="text" id="ef-title" placeholder="' + t('edItemTitlePh') + '"></div>' +
+        '<div class="field"><label for="ef-note">' + t('edItemNote') + '</label><input type="text" id="ef-note" placeholder="' + t('edItemNotePh') + '"></div>' +
+        '<div class="field"><label for="ef-issues">' + t('edItemIssues') + '</label><input type="text" id="ef-issues" placeholder="' + t('edItemIssuesPh') + '">' +
+          '<div class="help">' + t('edIssuesHelp') + '</div></div>' +
+        '<div class="ed-row-btns"><button class="btn-primary" id="ef-save">' + t('save') + '</button>' +
+        '<button class="btn-secondary" id="ef-cancel">' + t('edCancel') + '</button></div>';
       slot.appendChild(form);
       if (editing) {
         form.querySelector('#ef-title').value = editing.title;
@@ -1242,13 +1629,12 @@
         var title = form.querySelector('#ef-title').value.trim();
         var note = form.querySelector('#ef-note').value.trim();
         var issues = parseIssues(form.querySelector('#ef-issues').value);
-        if (!title) { toast('Bitte einen Titel angeben'); return; }
-        if (!issues.length) { toast('Bitte mindestens ein Heft angeben'); return; }
+        if (!title) { toast(t('toastNeedTitle')); return; }
+        if (!issues.length) { toast(t('toastNeedIssue')); return; }
         if (editing) {
           editing.title = title;
           editing.note = note;
           editing.issues = issues;
-          // Lesestände jenseits der neuen Heftliste verwerfen
           runRead()[editing.id] = itemRead(editing.id).filter(function (idx) { return idx < issues.length; });
         } else {
           ph.items.push({ id: uid(), title: title, note: note, issues: issues });
@@ -1257,7 +1643,7 @@
         save();
         renderEditor();
         rebuildAll();
-        toast(editing ? 'Eintrag aktualisiert' : 'Eintrag angelegt');
+        toast(editing ? t('toastItemSaved') : t('toastItemNew'));
       });
       form.querySelector('#ef-cancel').addEventListener('click', function () {
         edForm = null;
@@ -1265,13 +1651,12 @@
       });
     }
 
-    // Phasenliste
     var list = document.getElementById('ed-phase-list');
     list.innerHTML = '';
     if (!activePhases().length) {
       var p = document.createElement('p');
       p.style.cssText = 'font-size:13px; color: var(--muted); margin:0;';
-      p.textContent = 'Noch keine Phasen – leg oben die erste an.';
+      p.textContent = t('edNoPhases');
       list.appendChild(p);
     }
     activePhases().forEach(function (ph) {
@@ -1284,14 +1669,14 @@
       name.className = 'name';
       var codeEl = document.createElement('span');
       codeEl.className = 'code';
-      codeEl.textContent = ph.code + (ph.optional ? ' · optional' : '');
+      codeEl.textContent = ph.code + (ph.optional ? ' · ' + t('optionalTag') : '');
       name.appendChild(codeEl);
       name.appendChild(document.createTextNode(ph.title));
       head.appendChild(name);
 
       var addBtn = document.createElement('button');
       addBtn.className = 'ed-mini';
-      addBtn.textContent = '＋ Eintrag';
+      addBtn.textContent = t('edAddItem');
       addBtn.addEventListener('click', function () {
         edForm = { mode: 'add', phaseId: ph.id };
         renderEditor();
@@ -1302,7 +1687,7 @@
       var renBtn = document.createElement('button');
       renBtn.className = 'ed-mini';
       renBtn.textContent = '✎';
-      renBtn.setAttribute('aria-label', 'Phase „' + ph.title + '“ bearbeiten');
+      renBtn.setAttribute('aria-label', t('edPhEdit') + ': ' + ph.title);
       renBtn.addEventListener('click', function () {
         edForm = { mode: 'phase', phaseId: ph.id };
         renderEditor();
@@ -1313,7 +1698,6 @@
       var delBtn = document.createElement('button');
       delBtn.className = 'ed-mini danger';
       delBtn.textContent = '🗑';
-      delBtn.setAttribute('aria-label', 'Phase „' + ph.title + '“ löschen');
       armDanger(delBtn, function () {
         var run = activeRun();
         run.phases = run.phases.filter(function (x) { return x.id !== ph.id; });
@@ -1321,7 +1705,7 @@
         save();
         renderEditor();
         rebuildAll();
-        toast('Phase gelöscht');
+        toast(t('toastPhDel'));
       });
       head.appendChild(delBtn);
       box.appendChild(head);
@@ -1329,18 +1713,17 @@
       ph.items.forEach(function (it) {
         var row = document.createElement('div');
         row.className = 'ed-item';
-        var t = document.createElement('div');
-        t.className = 't';
-        t.textContent = it.title + ' ';
+        var tEl = document.createElement('div');
+        tEl.className = 't';
+        tEl.textContent = it.title + ' ';
         var small = document.createElement('small');
-        small.textContent = '(' + it.issues.length + ' Hefte)';
-        t.appendChild(small);
-        row.appendChild(t);
+        small.textContent = t('edIssueCount', { n: it.issues.length });
+        tEl.appendChild(small);
+        row.appendChild(tEl);
 
         var e = document.createElement('button');
         e.className = 'ed-mini';
         e.textContent = '✎';
-        e.setAttribute('aria-label', '„' + it.title + '“ bearbeiten');
         e.addEventListener('click', function () {
           edForm = { mode: 'edit', phaseId: ph.id, itemId: it.id };
           renderEditor();
@@ -1351,14 +1734,13 @@
         var d = document.createElement('button');
         d.className = 'ed-mini danger';
         d.textContent = '🗑';
-        d.setAttribute('aria-label', '„' + it.title + '“ löschen');
         armDanger(d, function () {
           ph.items = ph.items.filter(function (x) { return x.id !== it.id; });
           delete runRead()[it.id];
           save();
           renderEditor();
           rebuildAll();
-          toast('Eintrag gelöscht');
+          toast(t('toastItemDel'));
         });
         row.appendChild(d);
         box.appendChild(row);
@@ -1369,7 +1751,7 @@
   }
 
   document.getElementById('btn-editor').addEventListener('click', openEditor);
-  document.getElementById('editor-close').addEventListener('click', function () { closeSheets(); });
+  document.getElementById('editor-close').addEventListener('click', closeSheets);
 
   document.getElementById('ed-run-name').addEventListener('change', function (e) {
     var v = e.target.value.trim();
@@ -1377,12 +1759,12 @@
     activeRun().name = v;
     save();
     renderRunSelect();
-    toast('Akte umbenannt');
+    toast(t('toastRunRenamed'));
   });
 
   document.getElementById('ed-run-new').addEventListener('click', function () {
     var id = uid();
-    state.runs.push({ id: id, name: 'Neue Akte', phases: [] });
+    state.runs.push({ id: id, name: t('newRunName'), phases: [] });
     state.read[id] = {};
     state.history[id] = {};
     state.activeRun = id;
@@ -1392,7 +1774,7 @@
     var nameInput = document.getElementById('ed-run-name');
     nameInput.focus();
     nameInput.select();
-    toast('Neue Akte angelegt – gib ihr oben einen Namen');
+    toast(t('toastRunNew'));
   });
 
   armDanger(document.getElementById('ed-run-delete'), function () {
@@ -1400,20 +1782,42 @@
     var run = activeRun();
     state.runs = state.runs.filter(function (r) { return r.id !== run.id; });
     delete state.read[run.id];
+    delete state.ratings[run.id];
     delete state.history[run.id];
     delete state.paceManual[run.id];
     state.activeRun = state.runs[0].id;
     save();
     rebuildAll();
     renderEditor();
-    toast('Akte gelöscht');
+    toast(t('toastRunDel'));
+  });
+
+  document.getElementById('ed-import-btn').addEventListener('click', function () {
+    var md = document.getElementById('ed-import-text').value;
+    var parsed = parseMarkdownList(md);
+    if (!parsed.phases.length) { toast(t('edImportEmpty')); return; }
+    var id = uid();
+    var itemCount = 0;
+    parsed.phases.forEach(function (p) { itemCount += p.items.length; });
+    state.runs.push({ id: id, name: t('newRunName'), phases: parsed.phases });
+    state.read[id] = parsed.readSeed;
+    state.history[id] = {};
+    state.activeRun = id;
+    document.getElementById('ed-import-text').value = '';
+    save();
+    rebuildAll();
+    renderEditor();
+    var nameInput = document.getElementById('ed-run-name');
+    nameInput.focus();
+    nameInput.select();
+    toast(t('edImportDone', { items: itemCount, phases: parsed.phases.length }));
   });
 
   document.getElementById('ed-ph-add').addEventListener('click', function () {
     var code = document.getElementById('ed-ph-code').value.trim();
     var title = document.getElementById('ed-ph-title').value.trim();
     var optional = document.getElementById('ed-ph-optional').checked;
-    if (!title) { toast('Bitte einen Phasen-Titel angeben'); return; }
+    if (!title) { toast(t('toastNeedTitle')); return; }
     activeRun().phases.push({ id: uid(), code: code || 'Phase', title: title, optional: optional, items: [] });
     document.getElementById('ed-ph-code').value = '';
     document.getElementById('ed-ph-title').value = '';
@@ -1421,16 +1825,19 @@
     save();
     renderEditor();
     rebuildAll();
-    toast('Phase „' + title + '“ angelegt');
+    toast(t('toastPhNew', { title: title }));
   });
 
   // ---------- Gemini-Chat ----------
-  var chat = {
-    item: null,      // null = allgemeiner Chat zur Akte
-    phase: null,
-    msgs: [],
-    busy: false
-  };
+  var chat = { item: null, phase: null, msgs: [], busy: false };
+  var chatMsgsEl = document.getElementById('chat-msgs');
+  var chatInput = document.getElementById('chat-input');
+  var chatSend = document.getElementById('chat-send');
+
+  function ratingLine(itemId) {
+    var r = runRatings()[itemId];
+    return r ? (lang() === 'de' ? 'Bewertung des Lesers: ' + fmtNum(r) + '/10' : 'Reader rating: ' + fmtNum(r) + '/10') : '';
+  }
 
   function readingPositionSummary() {
     var lines = [];
@@ -1440,69 +1847,80 @@
         if (n === 0) return;
         var lastIdx = -1;
         it.issues.forEach(function (_, idx) { if (isRead(it.id, idx)) lastIdx = idx; });
-        var status = (n === it.issues.length) ? 'komplett gelesen' : n + '/' + it.issues.length + ' gelesen (zuletzt Heft ' + it.issues[lastIdx] + ')';
-        lines.push('- ' + it.title + ': ' + status);
+        var status = (n === it.issues.length)
+          ? (lang() === 'de' ? 'komplett gelesen' : 'fully read')
+          : n + '/' + it.issues.length + (lang() === 'de' ? ' gelesen (zuletzt Heft ' : ' read (last issue ') + it.issues[lastIdx] + ')';
+        var rl = ratingLine(it.id);
+        lines.push('- ' + it.title + ': ' + status + (rl ? ' – ' + rl : ''));
       });
     });
-    return lines.length ? lines.join('\n') : '- Noch nichts gelesen.';
+    return lines.length ? lines.join('\n') : (lang() === 'de' ? '- Noch nichts gelesen.' : '- Nothing read yet.');
   }
 
   function buildSystemPrompt() {
     var nx = nextUnread();
     var run = activeRun();
-    var s = 'Du bist ein begeisterter, kundiger Comic-Experte mit Schwerpunkt DC. ';
-    s += 'Du begleitest eine Person, die sich durch eine kuratierte Leseliste namens „' + run.name + '“ liest, und beantwortest Fragen zu den Heften: Erklärungen, Kontext, „Was bisher geschah“-Zusammenfassungen und Diskussionen über Bewertungen.\n\n';
+    var de = lang() === 'de';
+    var s = de
+      ? 'Du bist ein begeisterter, kundiger Comic-Experte mit Schwerpunkt DC. Du begleitest eine Person, die sich durch eine kuratierte Leseliste namens „' + run.name + '“ liest, und beantwortest Fragen zu den Heften: Erklärungen, Kontext, „Was bisher geschah“-Zusammenfassungen und Diskussionen über Bewertungen.\n\n'
+      : 'You are an enthusiastic, knowledgeable comics expert focused on DC. You accompany a reader working through a curated reading list called “' + run.name + '” and answer questions about the issues: explanations, context, “story so far” recaps, and discussions about ratings.\n\n';
 
     if (chat.item) {
       var it = chat.item;
       var n = itemRead(it.id).length;
       var lastIdx = -1;
       it.issues.forEach(function (_, idx) { if (isRead(it.id, idx)) lastIdx = idx; });
-      s += 'AKTUELLES THEMA: ' + it.title + (chat.phase ? ' (' + chat.phase.code + ': ' + chat.phase.title + ')' : '') + '\n';
-      if (it.note) s += 'Notiz des Lesers dazu: ' + it.note + '\n';
-      s += 'Davon gelesen: ' + n + ' von ' + it.issues.length + ' Heften' + (lastIdx >= 0 ? ' (zuletzt Heft ' + it.issues[lastIdx] + ')' : ' (noch keins)') + '\n\n';
+      s += (de ? 'AKTUELLES THEMA: ' : 'CURRENT TOPIC: ') + it.title + (chat.phase ? ' (' + chat.phase.code + ': ' + chat.phase.title + ')' : '') + '\n';
+      if (it.note) s += (de ? 'Notiz des Lesers dazu: ' : 'Reader’s note: ') + it.note + '\n';
+      var rl = ratingLine(it.id);
+      if (rl) s += rl + '\n';
+      s += (de ? 'Davon gelesen: ' : 'Read so far: ') + n + (de ? ' von ' : ' of ') + it.issues.length +
+        (lastIdx >= 0 ? (de ? ' Heften (zuletzt Heft ' : ' issues (last: issue ') + it.issues[lastIdx] + ')' : (de ? ' Heften (noch keins)' : ' issues (none yet)')) + '\n\n';
     } else {
-      s += 'AKTUELLES THEMA: Die gesamte Leseliste (allgemeine Fragen).\n\n';
+      s += de ? 'AKTUELLES THEMA: Die gesamte Leseliste (allgemeine Fragen).\n\n' : 'CURRENT TOPIC: The entire reading list (general questions).\n\n';
     }
 
-    s += 'GESAMTFORTSCHRITT: ' + mainReadCount() + ' von ' + mainTotal() + ' Heften. ';
-    s += nx ? ('Als Nächstes auf der Liste: ' + nx.item.title + ', Heft ' + nx.item.issues[nx.idx] + '.\n\n') : 'Die Liste ist komplett durchgelesen.\n\n';
-    s += 'BISHER GELESEN:\n' + readingPositionSummary() + '\n\n';
-    s += 'SPOILER-REGELN (WICHTIGSTE REGEL ÜBERHAUPT):\n';
-    s += '- Spoilere NIEMALS Handlung aus Heften, die laut der Liste oben noch nicht gelesen wurden – auch nicht andeutungsweise, auch nicht auf Nachfrage nach „nur einem kleinen Hinweis“.\n';
-    s += '- „Was bisher geschah“ heißt: nur Ereignisse bis einschließlich des zuletzt gelesenen Hefts der jeweiligen Serie.\n';
-    s += '- Wenn eine Frage ohne Spoiler nicht beantwortbar ist, sag das offen und biete eine spoilerfreie Alternative an.\n';
-    s += '- Charakter-Schicksale aus späteren Heften (z. B. große Tode oder Enthüllungen) sind tabu, bis die entsprechenden Hefte als gelesen markiert sind.\n\n';
-    s += 'Antworte auf Deutsch, prägnant (meist unter 250 Wörtern), mit erkennbarer Freude an Comics. Bei Community-Vergleichen: Nenne die allgemeine Rezeption ehrlich, auch wenn sie von der Meinung des Lesers abweicht.';
+    s += (de ? 'GESAMTFORTSCHRITT: ' : 'OVERALL PROGRESS: ') + mainReadCount() + (de ? ' von ' : ' of ') + mainTotal() + (de ? ' Heften. ' : ' issues. ');
+    s += nx
+      ? ((de ? 'Als Nächstes auf der Liste: ' : 'Next on the list: ') + nx.item.title + (de ? ', Heft ' : ', issue ') + nx.item.issues[nx.idx] + '.\n\n')
+      : (de ? 'Die Liste ist komplett durchgelesen.\n\n' : 'The list is fully read.\n\n');
+    s += (de ? 'BISHER GELESEN:\n' : 'READ SO FAR:\n') + readingPositionSummary() + '\n\n';
+    if (de) {
+      s += 'SPOILER-REGELN (WICHTIGSTE REGEL ÜBERHAUPT):\n';
+      s += '- Spoilere NIEMALS Handlung aus Heften, die laut der Liste oben noch nicht gelesen wurden – auch nicht andeutungsweise, auch nicht auf Nachfrage nach „nur einem kleinen Hinweis“.\n';
+      s += '- „Was bisher geschah“ heißt: nur Ereignisse bis einschließlich des zuletzt gelesenen Hefts der jeweiligen Serie.\n';
+      s += '- Komplett gelesene Abschnitte dürfen vollständig zusammengefasst und diskutiert werden, inklusive ihres Endes.\n';
+      s += '- Wenn eine Frage ohne Spoiler nicht beantwortbar ist, sag das offen und biete eine spoilerfreie Alternative an.\n';
+      s += '- Charakter-Schicksale aus späteren Heften sind tabu, bis die entsprechenden Hefte als gelesen markiert sind.\n\n';
+      s += 'Antworte auf Deutsch, prägnant (meist unter 250 Wörtern), mit erkennbarer Freude an Comics. Bei Community-Vergleichen: Nenne die allgemeine Rezeption ehrlich, auch wenn sie von der Meinung des Lesers abweicht.';
+    } else {
+      s += 'SPOILER RULES (THE MOST IMPORTANT RULE OF ALL):\n';
+      s += '- NEVER spoil plot from issues not yet read according to the list above – not even hints, not even when asked for “just a small clue”.\n';
+      s += '- “What happened so far” means: only events up to and including the last read issue of each series.\n';
+      s += '- Fully read sections may be summarized and discussed completely, including their ending.\n';
+      s += '- If a question cannot be answered without spoilers, say so openly and offer a spoiler-free alternative.\n';
+      s += '- Character fates from later issues are off-limits until those issues are marked as read.\n\n';
+      s += 'Answer in English, concise (usually under 250 words), with obvious love for comics. For community comparisons: state the general reception honestly, even if it differs from the reader’s opinion.';
+    }
     return s;
   }
 
   function quickPrompts() {
     if (chat.item) {
-      return [
-        'Was bisher geschah?',
-        'Worum geht es hier – spoilerfrei?',
-        'Wie kam das bei der Community an, verglichen mit meiner Bewertung?'
-      ];
+      var fullyRead = itemRead(chat.item.id).length === chat.item.issues.length && chat.item.issues.length > 0;
+      var list = [];
+      list.push(fullyRead ? t('qFullSection') : t('qWhatHappened'));
+      list.push(t('qAbout'));
+      list.push(t('qCommunity'));
+      return list;
     }
-    return [
-      'Was bisher geschah – über die ganze Liste?',
-      'Worauf darf ich mich als Nächstes freuen (spoilerfrei)?',
-      'Wie hängen die Serien gerade zusammen?'
-    ];
+    return [t('qRunRecap'), t('qLookForward'), t('qConnections')];
   }
 
-  var backdrop = document.getElementById('backdrop');
-  var chatSheet = document.getElementById('chat-sheet');
-  var settingsSheet = document.getElementById('settings-sheet');
-  var chatMsgsEl = document.getElementById('chat-msgs');
-  var chatInput = document.getElementById('chat-input');
-  var chatSend = document.getElementById('chat-send');
-
-  function openChat(item, phase) {
+  function openChat(item, phase, autoPrompt) {
     if (!state.settings.apiKey) {
       openSettings();
-      toast('Zuerst den Gemini API-Key eintragen');
+      toast(t('toastNeedKey'));
       return;
     }
     chat.item = item || null;
@@ -1511,24 +1929,14 @@
     chat.busy = false;
     document.getElementById('chat-title').textContent = item ? item.title : activeRun().name;
     chatMsgsEl.innerHTML = '';
-    addMsg('model', item
-      ? 'Frag mich alles zu „' + item.title + '“ – ich spoilere nichts über deine Position hinaus.'
-      : 'Frag mich alles zu dieser Akte – Zusammenhänge, Empfehlungen, Einordnungen. Spoilerfrei bis zu deiner Position.');
+    addMsg('model', item ? t('chatHelloItem', { title: item.title }) : t('chatHelloRun'));
     renderQuick();
-    backdrop.classList.add('open');
-    settingsSheet.classList.remove('open');
-    editorSheet.classList.remove('open');
-    if (backupSheet) backupSheet.classList.remove('open');
-    chatSheet.classList.add('open');
-    chatInput.focus();
-  }
-
-  function closeSheets() {
-    backdrop.classList.remove('open');
-    chatSheet.classList.remove('open');
-    settingsSheet.classList.remove('open');
-    editorSheet.classList.remove('open');
-    if (backupSheet) backupSheet.classList.remove('open');
+    openSheet(chatSheet);
+    if (autoPrompt) {
+      sendMessage(autoPrompt);
+    } else {
+      chatInput.focus();
+    }
   }
 
   function renderQuick() {
@@ -1585,7 +1993,7 @@
     addMsg('user', text);
     var thinking = document.createElement('div');
     thinking.className = 'msg thinking';
-    thinking.textContent = 'Gemini denkt nach';
+    thinking.textContent = t('thinking');
     chatMsgsEl.appendChild(thinking);
     chatMsgsEl.scrollTop = chatMsgsEl.scrollHeight;
 
@@ -1615,9 +2023,9 @@
       if (!r.ok) {
         var msg = (r.json && r.json.error && r.json.error.message) ? r.json.error.message : ('HTTP ' + r.status);
         if (r.status === 400 || r.status === 401 || r.status === 403) {
-          msg = 'Google hat die Anfrage abgelehnt: ' + msg + ' – prüfe deinen API-Key in den Einstellungen.';
+          msg = t('errKey', { msg: msg });
         } else if (r.status === 429) {
-          msg = 'Rate-Limit erreicht (Free Tier). Warte kurz und versuch es nochmal.';
+          msg = t('errRate');
         }
         addMsg('model', msg, { err: true });
         chat.msgs.pop();
@@ -1626,7 +2034,7 @@
       var parts = (((r.json.candidates || [])[0] || {}).content || {}).parts || [];
       var answer = parts.map(function (p) { return p.text || ''; }).join('').trim();
       if (!answer) {
-        addMsg('model', 'Leere Antwort von Gemini – möglicherweise hat ein Sicherheitsfilter gegriffen. Formuliere die Frage anders.', { err: true });
+        addMsg('model', t('errEmpty'), { err: true });
         chat.msgs.pop();
         return;
       }
@@ -1634,7 +2042,7 @@
       addMsg('model', answer);
     }).catch(function () {
       thinking.remove();
-      addMsg('model', 'Netzwerkfehler – bist du online?', { err: true });
+      addMsg('model', t('errNet'), { err: true });
       chat.msgs.pop();
     }).finally(function () {
       chat.busy = false;
@@ -1651,29 +2059,32 @@
   });
   document.getElementById('chat-close').addEventListener('click', closeSheets);
   document.getElementById('ask-general').addEventListener('click', function () { openChat(null, null); });
-  backdrop.addEventListener('click', closeSheets);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheets(); });
+  document.getElementById('btn-recap').addEventListener('click', function () {
+    var nx = nextUnread();
+    var nextLabel = nx ? (nx.item.title.split(' #')[0] + ' #' + nx.item.issues[nx.idx]) : '–';
+    openChat(null, null, t('recapPrompt', { next: nextLabel }));
+  });
 
   // ---------- Einstellungen ----------
   function openSettings() {
+    document.getElementById('set-lang').value = state.settings.lang;
     document.getElementById('set-key').value = state.settings.apiKey;
     document.getElementById('set-model').value = state.settings.model;
     document.getElementById('set-grounding').checked = !!state.settings.grounding;
-    backdrop.classList.add('open');
-    chatSheet.classList.remove('open');
-    editorSheet.classList.remove('open');
-    if (backupSheet) backupSheet.classList.remove('open');
-    settingsSheet.classList.add('open');
+    openSheet(settingsSheet);
   }
   document.getElementById('btn-settings').addEventListener('click', openSettings);
   document.getElementById('settings-close').addEventListener('click', closeSheets);
   document.getElementById('settings-save').addEventListener('click', function () {
+    state.settings.lang = document.getElementById('set-lang').value === 'en' ? 'en' : 'de';
     state.settings.apiKey = document.getElementById('set-key').value.trim();
     state.settings.model = document.getElementById('set-model').value.trim() || 'gemini-flash-latest';
     state.settings.grounding = document.getElementById('set-grounding').checked;
     save();
+    applyLang();
+    rebuildAll();
     closeSheets();
-    toast(state.settings.apiKey ? 'Gemini ist eingerichtet' : 'Gespeichert – ohne API-Key bleibt der Chat aus');
+    toast(state.settings.apiKey ? t('toastSaved') : t('toastSavedNoKey'));
   });
 
   // ---------- Tempo ----------
@@ -1689,7 +2100,7 @@
   });
   document.getElementById('pace-apply').addEventListener('click', function () {
     var v = parseFloat(document.getElementById('pace-input').value.trim().replace(',', '.'));
-    if (isNaN(v) || v <= 0) { toast('Bitte eine Zahl größer 0 eingeben'); return; }
+    if (isNaN(v) || v <= 0) { toast(t('toastPaceNum')); return; }
     state.paceManual[state.activeRun] = v;
     paceForm.hidden = true;
     save();
@@ -1700,12 +2111,10 @@
     paceForm.hidden = true;
     save();
     render();
-    toast('Tempo wird automatisch aus deinem Leseverlauf gemessen');
+    toast(t('toastPaceAuto'));
   });
 
   // ---------- Backup ----------
-  var backupSheet = document.getElementById('backup-sheet');
-
   // Der API-Key bleibt bewusst außen vor – ein Backup soll gefahrlos teilbar sein
   function exportableState() {
     var copy = JSON.parse(JSON.stringify(state));
@@ -1715,11 +2124,7 @@
 
   document.getElementById('btn-backup').addEventListener('click', function () {
     document.getElementById('backup-text').value = JSON.stringify(exportableState());
-    backdrop.classList.add('open');
-    chatSheet.classList.remove('open');
-    settingsSheet.classList.remove('open');
-    editorSheet.classList.remove('open');
-    backupSheet.classList.add('open');
+    openSheet(backupSheet);
   });
   document.getElementById('backup-close').addEventListener('click', closeSheets);
 
@@ -1728,12 +2133,12 @@
     function fallback() {
       ta.focus();
       ta.select();
-      try { document.execCommand('copy'); toast('Backup kopiert – Text war markiert'); }
-      catch (e) { toast('Kopieren blockiert – Text bitte manuell markieren'); }
+      try { document.execCommand('copy'); toast(t('toastBkCopiedSel')); }
+      catch (e) { toast(t('toastBkBlocked')); }
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(ta.value).then(function () {
-        toast('Backup in die Zwischenablage kopiert (ohne API-Key)');
+        toast(t('toastBkCopied'));
       }, fallback);
     } else {
       fallback();
@@ -1742,7 +2147,7 @@
 
   document.getElementById('backup-apply').addEventListener('click', function () {
     var raw = document.getElementById('backup-text').value.trim();
-    if (!raw) { toast('Das Textfeld ist leer'); return; }
+    if (!raw) { toast(t('toastBkEmptyField')); return; }
     try {
       var s = JSON.parse(raw);
       if (!s.runs || !s.runs.length || !s.read) throw new Error('bad');
@@ -1750,15 +2155,18 @@
       state = s;
       if (!state.history) state.history = {};
       if (!state.paceManual) state.paceManual = {};
+      if (!state.ratings) state.ratings = {};
       if (!state.settings) state.settings = defaultState().settings;
+      if (!state.settings.lang) state.settings.lang = defaultState().settings.lang;
       if (!state.settings.apiKey) state.settings.apiKey = keepKey;
       if (!state.runs.some(function (r) { return r.id === state.activeRun; })) state.activeRun = state.runs[0].id;
       save();
+      applyLang();
       rebuildAll();
       closeSheets();
-      toast('Backup wiederhergestellt');
+      toast(t('toastBkRestored'));
     } catch (e) {
-      toast('Das sah nicht wie ein gültiges Backup aus');
+      toast(t('toastBkBad'));
     }
   });
 
@@ -1773,6 +2181,7 @@
 
   // ---------- Start ----------
   state = load();
+  applyLang();
   rebuildAll();
   save(); // legt den heutigen Basispunkt für die Tempo-Messung an
 
