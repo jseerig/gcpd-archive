@@ -692,6 +692,8 @@
       qRunRecap: 'Was bisher geschah – über die ganze Liste?', qLookForward: 'Worauf darf ich mich als Nächstes freuen (spoilerfrei)?',
       qConnections: 'Wie hängen die Serien gerade zusammen?',
       recapPrompt: 'Ich will gleich weiterlesen. Gib mir ein kurzes Recap (3–5 Sätze) der zuletzt gelesenen Hefte, damit ich für das nächste Heft ({next}) vorbereitet bin. Keine Spoiler darüber hinaus.',
+      recapItemPrompt: 'Gib mir ein kurzes Recap (3–5 Sätze): Was ist in „{title}“ bis zu meiner aktuellen Position passiert? Keine Spoiler darüber hinaus.',
+      recapAria: 'Recap zu „{title}“',
       errKey: 'Google hat die Anfrage abgelehnt: {msg} – prüfe deinen API-Key in den Einstellungen.',
       errRate: 'Rate-Limit erreicht (Free Tier). Warte kurz und versuch es nochmal.',
       errEmpty: 'Leere Antwort von Gemini – möglicherweise hat ein Sicherheitsfilter gegriffen. Formuliere die Frage anders.',
@@ -767,6 +769,8 @@
       qRunRecap: 'What happened so far – across the whole list?', qLookForward: 'What can I look forward to next (spoiler-free)?',
       qConnections: 'How do the series connect right now?',
       recapPrompt: 'I’m about to continue reading. Give me a short recap (3–5 sentences) of the issues I read most recently, so I’m ready for the next issue ({next}). No spoilers beyond that.',
+      recapItemPrompt: 'Give me a short recap (3–5 sentences): what happened in “{title}” up to my current position? No spoilers beyond that.',
+      recapAria: 'Recap for “{title}”',
       errKey: 'Google rejected the request: {msg} – check your API key in the settings.',
       errRate: 'Rate limit reached (free tier). Wait a moment and try again.',
       errEmpty: 'Empty response from Gemini – a safety filter may have triggered. Try rephrasing.',
@@ -1191,6 +1195,17 @@
         countEl.id = 'icount-' + it.id;
         head.appendChild(countEl);
 
+        var recapBtn = document.createElement('button');
+        recapBtn.className = 'item-ask';
+        recapBtn.id = 'irecap-' + it.id;
+        recapBtn.textContent = '▶';
+        recapBtn.setAttribute('aria-label', t('recapAria', { title: it.title }));
+        recapBtn.addEventListener('click', function () {
+          var full = itemRead(it.id).length === it.issues.length;
+          openChat(it, ph, full ? t('qFullSection') : t('recapItemPrompt', { title: it.title }));
+        });
+        head.appendChild(recapBtn);
+
         var rateBtn = document.createElement('button');
         rateBtn.className = 'item-rate';
         rateBtn.id = 'irate-' + it.id;
@@ -1361,6 +1376,9 @@
           rateBtn.textContent = r ? '★ ' + fmtNum(r) : '★';
           rateBtn.classList.toggle('rated', !!r);
         }
+        // Recap nur anbieten, wenn es schon etwas zu recappen gibt
+        var recapBtn = document.getElementById('irecap-' + it.id);
+        if (recapBtn) recapBtn.style.display = itRead > 0 ? '' : 'none';
         it.issues.forEach(function (_, idx) {
           var chip = document.getElementById('chip-' + it.id + '-' + idx);
           if (!chip) return;
