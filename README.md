@@ -1,7 +1,8 @@
 # GCPD Archiv
 
-Fallakten-Leseprotokoll für Comic-Runs als installierbare PWA – gebaut für den
-New-52-Run der Bat-Familie, erweiterbar um beliebige weitere Leselisten („Akten“).
+Fallakten-Leseprotokoll für Comic-Runs als installierbare PWA. Die App startet
+leer – eigene Leselisten („Akten“) entstehen im Editor, per Markdown-Import
+oder durch Einspielen eines Backups.
 
 ## Features
 

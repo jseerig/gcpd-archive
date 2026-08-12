@@ -845,93 +845,7 @@
     document.getElementById('bk-help').textContent = t('bkHelp');
   }
 
-  // ---------- Standard-Daten ----------
-  // pre = beim ersten Start als gelesen vorbelegt; rating = vorbelegte Bewertung
-  var DEFAULT_PHASES = [
-    { id: 'p0', code: 'Phase 0', title: 'Das Fundament (Dein Einstieg)', items: [
-      { id: 'p0-ga', title: 'Gotham Academy (2014) #1–6', note: '', issues: range(1, 6), pre: 6, rating: 8 },
-      { id: 'p0-bm', title: 'Batman (2011) #1–12', note: 'Der Rat der Eulen', issues: range(1, 12), pre: 12, rating: 9.2 },
-      { id: 'p0-nw', title: 'Nightwing (2011) #1–14', note: '', issues: range(1, 14), pre: 14, rating: 7.5 },
-      { id: 'p0-br', title: 'Batman and Robin (2011) #1–14', note: 'Nobody-Arc', issues: range(1, 14), pre: 8, rating: 9.5 },
-      { id: 'p0-ann', title: 'Batman (2011) Annual #1', note: 'Wichtig für Freezes Origin', issues: ['Annual 1'], pre: 0 },
-      { id: 'p0-dc', title: 'Detective Comics (2011) #1–12', note: 'Dollmaker & Jokers Gesicht', issues: range(1, 12), pre: 5 },
-      { id: 'p0-bg', title: 'Batgirl (2011) #1–12', note: 'Barbaras Rückkehr & PTBS', issues: range(1, 12), pre: 0 },
-      { id: 'p0-zero', title: 'Die Zero-Brücke', note: 'Die vier #0-Hefte', issues: ['BM 0', 'NW 0', 'BG 0', 'B&R 0'], pre: 0 }
-    ]},
-    { id: 'a1', code: 'Akt 1', title: 'Die Zerstörung der Familie & Der Tod von Robin', items: [
-      { id: 'a1-bm1317', title: 'Batman (2011) #13–17', note: 'Haupt-Event: „Tod der Familie“', issues: range(13, 17), pre: 0 },
-      { id: 'a1-bg1316', title: 'Batgirl (2011) #13–16', note: 'Tie-in', issues: range(13, 16), pre: 0 },
-      { id: 'a1-dc1316', title: 'Detective Comics (2011) #13–16', note: 'Joker terrorisiert das GCPD', issues: range(13, 16), pre: 0 },
-      { id: 'a1-nw1516', title: 'Nightwing (2011) #15–16', note: 'Tie-in', issues: range(15, 16), pre: 0 },
-      { id: 'a1-br1517', title: 'Batman and Robin (2011) #15–17', note: 'Tie-in', issues: range(15, 17), pre: 0 },
-      { id: 'a1-bm18', title: 'Batman (2011) #18', note: 'Direktes Nachbeben nach dem Joker', issues: ['18'], pre: 0 },
-      { id: 'a1-bg1734', title: 'Batgirl (2011) #17–34', note: 'Verarbeitung & James Gordon Jr.', issues: range(17, 34), pre: 0 },
-      { id: 'a1-nw1729', title: 'Nightwing (2011) #17–29', note: 'Dick bricht nach Chicago auf', issues: range(17, 29), pre: 0 },
-      { id: 'a1-dc1724', title: 'Detective Comics (2011) #17–24', note: 'Pinguin & Gothams Unterwelt', issues: range(17, 24), pre: 0 },
-      { id: 'a1-inc', title: 'Batman Incorporated (Vol. 2) #1–13 + Special', note: 'Schlüssel-Event: Damians Schicksal!', issues: range(1, 13).concat(['Sp. 1']), pre: 0 },
-      { id: 'a1-br1832', title: 'Batman and Robin (2011) #18–32', note: 'Bruces Trauer & die 5 Stufen der Trauer', issues: range(18, 32), pre: 0 },
-      { id: 'a1-bm1920', title: 'Batman (2011) #19–20', note: '', issues: range(19, 20), pre: 0 },
-      { id: 'a1-zy', title: 'Batman (2011) #21–27 & #29–34', note: '„Zero Year / Jahr Null“', issues: range(21, 27).concat(range(29, 34)), pre: 0 },
-      { id: 'a1-dc2530', title: 'Detective Comics (2011) #25 & #30', note: 'Geniale Jahr-Null-Flashbacks', issues: ['25', '30'], pre: 0 }
-    ]},
-    { id: 'a15', code: 'Akt 1.5', title: 'Das Chaos von Gotham & Die Auferstehung', items: [
-      { id: 'a15-et', title: 'Batman Eternal (2014) #1–52', note: 'Der 52-teilige Thriller – Debüt von Duke Thomas', issues: range(1, 52), pre: 0 },
-      { id: 'a15-dc3140', title: 'Detective Comics (2011) #31–40', note: 'Die gefeierte „Icarus“-Ära', issues: range(31, 40), pre: 0 },
-      { id: 'a15-rro', title: 'Robin Rises: Omega #1', note: 'Der Auftakt: Hellbat-Suit & Flug nach Apokolips!', issues: ['1'], pre: 0 },
-      { id: 'a15-br3337', title: 'Batman and Robin (2011) #33–37', note: 'Der Kampf gegen Darkseid', issues: range(33, 37), pre: 0 },
-      { id: 'a15-rra', title: 'Robin Rises: Alpha #1', note: 'Das Epilog-Finale: Damian kehrt zurück!', issues: ['1'], pre: 0 },
-      { id: 'a15-br3840', title: 'Batman and Robin (2011) #38–40', note: 'Das Nachspiel & Serienfinale', issues: range(38, 40), pre: 0 }
-    ]},
-    { id: 'a2', code: 'Akt 2', title: 'Das Ende von Nightwing & Der Aufstieg des Agenten', items: [
-      { id: 'a2-fe', title: 'Forever Evil (2013) #1–7', note: 'Dicks Identität wird aufgedeckt', issues: range(1, 7), pre: 0 },
-      { id: 'a2-jl', title: 'Justice League (2011) #24–30', note: 'Forever-Evil-Crossover', issues: range(24, 30), pre: 0 },
-      { id: 'a2-nw30', title: 'Nightwing (2011) #30', note: 'Das Serienfinale', issues: ['30'], pre: 0 },
-      { id: 'a2-gr18', title: 'Grayson (2014) #1–8', note: 'Dick als Undercover-Spion bei Spyral', issues: range(1, 8), pre: 0 },
-      { id: 'a2-bg3540', title: 'Batgirl (2011) #35–40', note: '„Batgirl of Burnside“ – lila-gelbes Hipster-Kostüm', issues: range(35, 40), pre: 0 }
-    ]},
-    { id: 'a3', code: 'Akt 3', title: 'Das Endspiel (Endgame)', items: [
-      { id: 'a3-bm', title: 'Batman (2011) #35–40', note: 'Mega-Event: Endgame', issues: range(35, 40), pre: 0 },
-      { id: 'a3-ga7', title: 'Gotham Academy (2014) #7', note: 'Joker-Lockdown', issues: ['7'], pre: 0 },
-      { id: 'a3-ga812', title: 'Gotham Academy (2014) #8–12', note: '', issues: range(8, 12), pre: 0 },
-      { id: 'a3-gr914', title: 'Grayson (2014) #9–14', note: '', issues: range(9, 14), pre: 0 }
-    ]},
-    { id: 'a4', code: 'Akt 4', title: 'Die Ära des Robo-Batman & Der Street-Underground', items: [
-      { id: 'a4-bm', title: 'Batman (2011) #41–46', note: 'Jim Gordon als Robo-Batman', issues: range(41, 46), pre: 0 },
-      { id: 'a4-bg', title: 'Batgirl (2011) #41–52', note: 'Finale – Babs vs. ihren Vater als Robo-Batman', issues: range(41, 52), pre: 0 },
-      { id: 'a4-dc', title: 'Detective Comics (2011) #41–46', note: 'Jim Gordon im GCPD-Dienst', issues: range(41, 46), pre: 0 },
-      { id: 'a4-war', title: 'We Are Robin (2015) #1–6', note: 'Duke Thomas & die Hoodie-Gang', issues: range(1, 6), pre: 0 },
-      { id: 'a4-ga', title: 'Gotham Academy (2014) #13–18', note: 'Robin-Gesetz & Schuljahres-Ende', issues: range(13, 18), pre: 0 },
-      { id: 'a4-rsob', title: 'Robin: Son of Batman (2015) #1–6', note: 'Damians Sühne-Reise mit Monster Goliath', issues: range(1, 6), pre: 0 }
-    ]},
-    { id: 'a5', code: 'Akt 5', title: 'Der Robin-Krieg (Robin War)', items: [
-      { id: 'a5-rw1', title: 'Robin War #1', note: 'Auftakt', issues: ['1'], pre: 0 },
-      { id: 'a5-gr15', title: 'Grayson #15', note: '', issues: ['15'], pre: 0 },
-      { id: 'a5-dc47', title: 'Detective Comics (2011) #47', note: '', issues: ['47'], pre: 0 },
-      { id: 'a5-war7', title: 'We Are Robin #7', note: '', issues: ['7'], pre: 0 },
-      { id: 'a5-rsob7', title: 'Robin: Son of Batman #7', note: '', issues: ['7'], pre: 0 },
-      { id: 'a5-rw2', title: 'Robin War #2', note: 'Finale', issues: ['2'], pre: 0 }
-    ]},
-    { id: 'a6', code: 'Akt 6', title: 'Das große Finale & Das Erbe', items: [
-      { id: 'a6-bm4750', title: 'Batman (2011) #47–50', note: 'Bruces Rückkehr als Batman', issues: range(47, 50), pre: 0 },
-      { id: 'a6-dc', title: 'Detective Comics (2011) #48–52', note: 'Finale – führt in Bruces Rückkehr', issues: range(48, 52), pre: 0 },
-      { id: 'a6-war', title: 'We Are Robin (2015) #8–12', note: 'Finale der Bürgerwehr', issues: range(8, 12), pre: 0 },
-      { id: 'a6-rsob', title: 'Robin: Son of Batman (2015) #8–13', note: 'Maya Ducard & Damians Finale', issues: range(8, 13), pre: 0 },
-      { id: 'a6-gass', title: 'Gotham Academy: Second Semester (2016) #1–12', note: 'Das 2. Schuljahr', issues: range(1, 12), pre: 0 },
-      { id: 'a6-bm5152', title: 'Batman (2011) #51–52', note: 'Der offizielle Epilog von Snyder & Capullo', issues: range(51, 52), pre: 0 }
-    ]},
-    { id: 'bonus', code: 'Bonus', title: 'Der Tag gehört Duke', items: [
-      { id: 'bonus-signal', title: 'Batman and The Signal (2018) #1–3', note: 'Dukes eigene Miniserie', issues: range(1, 3), pre: 0 }
-    ]},
-    { id: 'extra', code: 'Extras', title: 'Coole Extra-Serien für zwischendurch', optional: true, items: [
-      { id: 'ex-asw', title: 'All-Star Western (2011) #1–12', note: 'Passt parallel zu Phase 0 oder Akt 1 – Jonah Hex & die Entstehung des Arkham Asylums', issues: range(1, 12), pre: 0 },
-      { id: 'ex-bop', title: 'Birds of Prey (2011) #1–12', note: 'Parallel zu Batgirl #1–12 – Black Canary, Starling, Poison Ivy & Katana', issues: range(1, 12), pre: 0 },
-      { id: 'ex-bomb', title: 'DC Comics: Bombshells (2015) #1–12', note: 'Elseworlds – alternatives 1940er-Universum im Retro-Stil', issues: range(1, 12), pre: 0 },
-      { id: 'ex-kf', title: 'Batman: Knightfall (1993)', note: 'Retro-Klassiker: Bane bricht Bruce, Azrael übernimmt – als Sammelbände', issues: ['Vol. 1', 'Vol. 2', 'Vol. 3'], pre: 0 }
-    ]}
-  ];
-
   var STORE_KEY = 'gcpd-archiv-v2';
-  var OLD_STORE_KEY = 'gotham-run-tracker-v1';
   var state = null;
 
   function uid() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -941,46 +855,23 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
-  function stripPre(phases) {
-    return phases.map(function (ph) {
-      return { id: ph.id, code: ph.code, title: ph.title, optional: !!ph.optional,
-        items: ph.items.map(function (it) { return { id: it.id, title: it.title, note: it.note, issues: it.issues.slice() }; }) };
-    });
-  }
-
-  function seedRead(phases) {
-    var read = {};
-    phases.forEach(function (ph) {
-      ph.items.forEach(function (it) {
-        read[it.id] = [];
-        for (var i = 0; i < (it.pre || 0); i++) read[it.id].push(i);
-      });
-    });
-    return read;
-  }
-
-  function seedRatings(phases) {
-    var ratings = {};
-    phases.forEach(function (ph) {
-      ph.items.forEach(function (it) {
-        if (it.rating) ratings[it.id] = it.rating;
-      });
-    });
-    return ratings;
-  }
-
+  // Die App startet leer – Listen kommen per Editor, Markdown-Import oder Backup
   function defaultState() {
+    var isDe = (navigator.language || 'de').slice(0, 2) === 'de';
+    var runId = uid();
+    var read = {};
+    read[runId] = {};
     return {
       version: 2,
-      runs: [{ id: 'gotham', name: 'Der Gotham-Run', phases: stripPre(DEFAULT_PHASES) }],
-      activeRun: 'gotham',
-      read: { gotham: seedRead(DEFAULT_PHASES) },
-      ratings: { gotham: seedRatings(DEFAULT_PHASES) },
-      history: { gotham: {} },
+      runs: [{ id: runId, name: isDe ? 'Meine Leseliste' : 'My reading list', phases: [] }],
+      activeRun: runId,
+      read: read,
+      ratings: {},
+      history: {},
       paceManual: {},
       settings: {
         apiKey: '', model: 'gemini-flash-latest', grounding: false,
-        lang: (navigator.language || 'de').slice(0, 2) === 'de' ? 'de' : 'en'
+        lang: isDe ? 'de' : 'en'
       }
     };
   }
@@ -998,25 +889,6 @@
         if (!s.runs || !s.runs.length) return defaultState();
         if (!s.runs.some(function (r) { return r.id === s.activeRun; })) s.activeRun = s.runs[0].id;
         return s;
-      }
-      // Migration vom alten Ein-Run-Format
-      var oldRaw = localStorage.getItem(OLD_STORE_KEY);
-      if (oldRaw) {
-        var old = JSON.parse(oldRaw);
-        var d = defaultState();
-        if (old.read) {
-          Object.keys(d.read.gotham).forEach(function (k) {
-            if (old.read[k]) d.read.gotham[k] = old.read[k];
-          });
-        }
-        if (old.history) d.history.gotham = old.history;
-        if (old.paceManual) d.paceManual.gotham = old.paceManual;
-        if (old.settings) {
-          d.settings.apiKey = old.settings.apiKey || '';
-          d.settings.model = old.settings.model || d.settings.model;
-          d.settings.grounding = !!old.settings.grounding;
-        }
-        return d;
       }
     } catch (e) { /* korrupter Speicher -> neu anfangen */ }
     return defaultState();
