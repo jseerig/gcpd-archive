@@ -561,6 +561,7 @@
       </div>
       <div class="ed-row-btns" style="margin-top:10px;">
         <button class="btn-secondary" id="ed-run-new" data-i18n="edRunNew">＋ Neue Akte anlegen</button>
+        <button class="btn-secondary" id="ed-run-export" data-i18n="edRunExport">Akte als JSON exportieren</button>
         <button class="btn-danger" id="ed-run-delete" data-i18n="edRunDelete">Akte löschen</button>
       </div>
     </div>
@@ -708,9 +709,13 @@
       edEyebrow: 'Archiv verwalten', edTitle: 'Akte bearbeiten', edRunName: 'Name der Akte',
       edRunNew: '＋ Neue Akte anlegen', edRunDelete: 'Akte löschen', edConfirm: 'Wirklich löschen?',
       edImportH: 'Liste importieren', edImportBtn: 'Als neue Akte importieren',
-      edImportHelp: 'Markdown-Checkliste einfügen: Überschriften werden Phasen, Zeilen wie „* [ ] Batman (2011) #1–12 (Notiz)“ werden Einträge. „[x]“ markiert als gelesen.',
-      edImportEmpty: 'Nichts zum Importieren gefunden – ist es eine Checkliste mit „* [ ]“-Zeilen?',
+      edImportHelp: 'Zwei Formate: Markdown-Checkliste („* [ ] Batman (2011) #1–12 (Notiz)“ – Überschriften werden Phasen, „[x]“ = gelesen) oder eine einzelne Akte als JSON, so wie sie „Akte als JSON exportieren“ erzeugt.',
+      edImportEmpty: 'Nichts zum Importieren gefunden – ist es eine Checkliste mit „* [ ]“-Zeilen oder eine Akten-JSON?',
       edImportDone: '{items} Einträge in {phases} Phasen importiert',
+      edImportBadJson: 'Ungültige Akten-JSON – erwartet wird {"name": …, "phases": […]}',
+      edImportFullBackup: 'Das ist ein Komplett-Backup – bitte unten über „Backup“ einspielen',
+      edRunExport: 'Akte als JSON exportieren',
+      toastRunExported: 'Akten-JSON ins Import-Feld gelegt und in die Zwischenablage kopiert',
       edNewPhaseH: 'Neue Phase', edPhCode: 'Kürzel', edPhTitle: 'Titel', edPhAdd: 'Phase hinzufügen',
       edPhCodePh: 'z. B. Akt 7', edPhTitlePh: 'z. B. Rebirth beginnt',
       edOptionalLbl: 'Optional – zählt nicht in den Gesamtfortschritt',
@@ -785,9 +790,13 @@
       edEyebrow: 'Manage archive', edTitle: 'Edit case file', edRunName: 'Case file name',
       edRunNew: '＋ New case file', edRunDelete: 'Delete case file', edConfirm: 'Really delete?',
       edImportH: 'Import a list', edImportBtn: 'Import as new case file',
-      edImportHelp: 'Paste a Markdown checklist: headings become phases, lines like “* [ ] Batman (2011) #1–12 (note)” become entries. “[x]” marks as read.',
-      edImportEmpty: 'Nothing to import – is it a checklist with “* [ ]” lines?',
+      edImportHelp: 'Two formats: a Markdown checklist (“* [ ] Batman (2011) #1–12 (note)” – headings become phases, “[x]” = read) or a single case file as JSON, as produced by “Export case file as JSON”.',
+      edImportEmpty: 'Nothing to import – is it a checklist with “* [ ]” lines or a case-file JSON?',
       edImportDone: 'Imported {items} entries in {phases} phases',
+      edImportBadJson: 'Invalid case-file JSON – expected {"name": …, "phases": […]}',
+      edImportFullBackup: 'That is a full backup – use the “Backup” section instead',
+      edRunExport: 'Export case file as JSON',
+      toastRunExported: 'Case-file JSON placed in the import field and copied to clipboard',
       edNewPhaseH: 'New phase', edPhCode: 'Label', edPhTitle: 'Title', edPhAdd: 'Add phase',
       edPhCodePh: 'e.g. Act 7', edPhTitlePh: 'e.g. Rebirth begins',
       edOptionalLbl: 'Optional – does not count toward overall progress',
@@ -1682,15 +1691,77 @@
     toast(t('toastRunDel'));
   });
 
+  // Eine einzelne Akte als JSON-Objekt einlesen ({name, phases, read?, ratings?})
+  function parseRunJson(raw) {
+    var obj = JSON.parse(raw);
+    if (obj && obj.runs && obj.read) return { fullBackup: true };
+    if (!obj || !Array.isArray(obj.phases)) throw new Error('bad shape');
+    var phases = obj.phases.map(function (ph) {
+      return {
+        id: ph.id || uid(),
+        code: String(ph.code || 'Phase'),
+        title: String(ph.title || 'Import'),
+        optional: !!ph.optional,
+        items: (Array.isArray(ph.items) ? ph.items : []).map(function (it) {
+          var issues = (Array.isArray(it.issues) && it.issues.length ? it.issues : ['1']).map(String);
+          return { id: it.id || uid(), title: String(it.title || '–'), note: String(it.note || ''), issues: issues };
+        })
+      };
+    });
+    // Lesestand/Bewertungen übernehmen, aber nur für existierende Einträge und gültige Indizes
+    var valid = {};
+    phases.forEach(function (ph) { ph.items.forEach(function (it) { valid[it.id] = it.issues.length; }); });
+    var readSeed = {};
+    if (obj.read && typeof obj.read === 'object') {
+      Object.keys(obj.read).forEach(function (k) {
+        if (valid[k] && Array.isArray(obj.read[k])) {
+          readSeed[k] = obj.read[k].filter(function (i) { return typeof i === 'number' && i >= 0 && i < valid[k]; });
+        }
+      });
+    }
+    var ratingsSeed = {};
+    if (obj.ratings && typeof obj.ratings === 'object') {
+      Object.keys(obj.ratings).forEach(function (k) {
+        var v = parseFloat(obj.ratings[k]);
+        if (valid[k] && !isNaN(v) && v >= 0 && v <= 10) ratingsSeed[k] = v;
+      });
+    }
+    return { name: obj.name ? String(obj.name) : null, phases: phases, readSeed: readSeed, ratingsSeed: ratingsSeed };
+  }
+
   document.getElementById('ed-import-btn').addEventListener('click', function () {
-    var md = document.getElementById('ed-import-text').value;
-    var parsed = parseMarkdownList(md);
-    if (!parsed.phases.length) { toast(t('edImportEmpty')); return; }
-    var id = uid();
+    var raw = document.getElementById('ed-import-text').value.trim();
+    if (!raw) { toast(t('edImportEmpty')); return; }
+
+    var name = t('newRunName');
+    var phases, readSeed = {}, ratingsSeed = {};
+    if (raw.charAt(0) === '{') {
+      var parsedJson;
+      try {
+        parsedJson = parseRunJson(raw);
+      } catch (e) {
+        toast(t('edImportBadJson'));
+        return;
+      }
+      if (parsedJson.fullBackup) { toast(t('edImportFullBackup')); return; }
+      phases = parsedJson.phases;
+      readSeed = parsedJson.readSeed;
+      ratingsSeed = parsedJson.ratingsSeed;
+      if (parsedJson.name) name = parsedJson.name;
+    } else {
+      var parsedMd = parseMarkdownList(raw);
+      phases = parsedMd.phases;
+      readSeed = parsedMd.readSeed;
+    }
+
     var itemCount = 0;
-    parsed.phases.forEach(function (p) { itemCount += p.items.length; });
-    state.runs.push({ id: id, name: t('newRunName'), phases: parsed.phases });
-    state.read[id] = parsed.readSeed;
+    phases.forEach(function (p) { itemCount += p.items.length; });
+    if (!itemCount) { toast(t('edImportEmpty')); return; }
+
+    var id = uid();
+    state.runs.push({ id: id, name: name, phases: phases });
+    state.read[id] = readSeed;
+    state.ratings[id] = ratingsSeed;
     state.history[id] = {};
     state.activeRun = id;
     document.getElementById('ed-import-text').value = '';
@@ -1700,7 +1771,17 @@
     var nameInput = document.getElementById('ed-run-name');
     nameInput.focus();
     nameInput.select();
-    toast(t('edImportDone', { items: itemCount, phases: parsed.phases.length }));
+    toast(t('edImportDone', { items: itemCount, phases: phases.length }));
+  });
+
+  document.getElementById('ed-run-export').addEventListener('click', function () {
+    var run = activeRun();
+    var data = JSON.stringify({ name: run.name, phases: run.phases, read: runRead(), ratings: runRatings() });
+    document.getElementById('ed-import-text').value = data;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(data).catch(function () { /* Feld reicht als Fallback */ });
+    }
+    toast(t('toastRunExported'));
   });
 
   document.getElementById('ed-ph-add').addEventListener('click', function () {

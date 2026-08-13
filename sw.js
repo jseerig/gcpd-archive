@@ -1,5 +1,5 @@
 /* App-Shell-Cache: Die App funktioniert offline, nur der Gemini-Chat braucht Netz. */
-var CACHE = 'gcpd-archiv-v3';
+var CACHE = 'gcpd-archiv-v4';
 var SHELL = [
   './',
   './index.html',
